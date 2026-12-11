@@ -2,9 +2,10 @@
 name = "vietnamese-agentic-rag"
 version = "0.1.0"
 description = "Vietnamese fact verification research with agentic RAG"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "datasets",
+    "google-genai==2.31.0",
     "marimo",
     "matplotlib",
     "numpy",
@@ -15,5 +16,26 @@ dependencies = [
     "scikit-learn",
 ]
 
+[project.optional-dependencies]
+# Linux-only and opt-in; the default Windows environment installs no GPU stack.
+qwen = [
+    "torch==2.11.0+cu130; sys_platform == 'linux'",
+    "transformers==5.20.1; sys_platform == 'linux'",
+    "accelerate==1.16.0; sys_platform == 'linux'",
+    "huggingface-hub==2.2.0; sys_platform == 'linux'",
+    "safetensors==0.8.0; sys_platform == 'linux'",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
 [dependency-groups]
 dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]

@@ -1,0 +1,177 @@
+{
+  "report_kind": "shared_client_integration",
+  "schema_version": 1,
+  "timestamp": "2026-12-11T05:21:59.104553+00:00",
+  "environment": {
+    "python": "3.13.11",
+    "os": "Linux",
+    "dependencies": {
+      "google-genai": "2.31.0",
+      "torch": "2.11.0",
+      "transformers": "5.20.1",
+      "accelerate": "1.16.0",
+      "huggingface-hub": "2.7.0",
+      "safetensors": "0.8.0",
+      "pydantic": "2.14.1",
+      "marimo": "0.26.1"
+    }
+  },
+  "source": {
+    "sha": null,
+    "origin": "unknown",
+    "dirty": null
+  },
+  "configuration": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1.0,
+    "thinking_level": "minimal",
+    "max_output_tokens": 1024,
+    "grounding": false,
+    "timeout_ms": 60000,
+    "max_attempts": 1
+  },
+  "verification_prompt": "\nBạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nChỉ sử dụng bằng chứng được cung cấp.\n\nCác nhãn:\n- SUPPORTED: bằng chứng hỗ trợ phát biểu.\n- REFUTED: bằng chứng bác bỏ phát biểu.\n- NEI: bằng chứng không đủ để kết luận.\n\nKhông sử dụng kiến thức bên ngoài.\nKhông tự tạo evidence ID.\n\nNếu kết luận NEI, trả về evidence_ids rỗng.\n\nGiải thích ngắn bằng tiếng Việt.\nChỉ trả về một JSON object hợp lệ.\nKhông sử dụng Markdown.\n",
+  "schema": {
+    "properties": {
+      "verdict": {
+        "enum": [
+          "SUPPORTED",
+          "REFUTED",
+          "NEI"
+        ],
+        "title": "Verdict",
+        "type": "string"
+      },
+      "explanation": {
+        "title": "Explanation",
+        "type": "string"
+      },
+      "evidence_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Evidence Ids",
+        "type": "array"
+      }
+    },
+    "required": [
+      "verdict",
+      "explanation",
+      "evidence_ids"
+    ],
+    "title": "VerificationResult",
+    "type": "object"
+  },
+  "smoke_tests": [
+    {
+      "id": "S001",
+      "claim": "Nguyễn Du là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "SUPPORTED",
+      "provider": "gemini",
+      "requested_model": "gemini-3.5-flash-lite",
+      "status": "ok",
+      "actual_model": "gemini-3.5-flash-lite",
+      "model_revision": null,
+      "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác.\",\n  \"evidence_ids\": [\n    \"E1\"\n  ]\n}",
+      "input_tokens": 158,
+      "output_tokens": 54,
+      "thinking_tokens": null,
+      "total_tokens": 212,
+      "latency_seconds": 0.8668722200000047,
+      "finish_reason": "STOP",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "SUPPORTED",
+        "explanation": "Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      "predicted": "SUPPORTED",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "S002",
+      "claim": "Nguyễn Trãi là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "REFUTED",
+      "provider": "gemini",
+      "requested_model": "gemini-3.5-flash-lite",
+      "status": "ok",
+      "actual_model": "gemini-3.5-flash-lite",
+      "model_revision": null,
+      "raw_response": "{\"verdict\": \"REFUTED\", \"explanation\": \"Bằng chứng cho thấy Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.\", \"evidence_ids\": [\"E1\"]}",
+      "input_tokens": 159,
+      "output_tokens": 43,
+      "thinking_tokens": null,
+      "total_tokens": 202,
+      "latency_seconds": 0.5383092619999843,
+      "finish_reason": "STOP",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "REFUTED",
+        "explanation": "Bằng chứng cho thấy Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      "predicted": "REFUTED",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "S003",
+      "claim": "Nguyễn Du từng đến Nhật Bản.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "NEI",
+      "provider": "gemini",
+      "requested_model": "gemini-3.5-flash-lite",
+      "status": "ok",
+      "actual_model": "gemini-3.5-flash-lite",
+      "model_revision": null,
+      "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Bằng chứng chỉ cung cấp thông tin Nguyễn Du sáng tác Truyện Kiều, không có thông tin về việc ông từng đến Nhật Bản.\",\n  \"evidence_ids\": []\n}",
+      "input_tokens": 155,
+      "output_tokens": 56,
+      "thinking_tokens": null,
+      "total_tokens": 211,
+      "latency_seconds": 0.783652315999916,
+      "finish_reason": "STOP",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "NEI",
+        "explanation": "Bằng chứng chỉ cung cấp thông tin Nguyễn Du sáng tác Truyện Kiều, không có thông tin về việc ông từng đến Nhật Bản.",
+        "evidence_ids": []
+      },
+      "predicted": "NEI",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": []
+    }
+  ],
+  "summary": {
+    "expected_cases": 3,
+    "executed_cases": 3,
+    "correct_cases": 3,
+    "valid_json_cases": 3,
+    "complete": true,
+    "all_passed": true
+  }
+}

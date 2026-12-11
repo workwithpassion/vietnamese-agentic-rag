@@ -1,0 +1,121 @@
+{
+  "phase": "1.4B.3",
+  "timestamp": "2026-12-11T03:23:55.606433+00:00",
+  "python_version": "3.13.11",
+  "gpu": {
+    "torch_version": "2.11.0+cu130",
+    "cuda_version": "13.0",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "gpu_count": 1,
+    "vram_gib": 94.97,
+    "bf16_supported": true,
+    "compute_capability": [
+      12,
+      0
+    ]
+  },
+  "dependencies": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.1",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.2.0",
+    "safetensors": "0.8.0",
+    "pydantic": "2.14.1"
+  },
+  "model": {
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "dtype": "torch.bfloat16",
+    "device": "cuda:0",
+    "parameters": 8190735360,
+    "load_seconds": 39.3,
+    "gpu_allocated_gib": 15.26
+  },
+  "generation_config": {
+    "enable_thinking": false,
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "max_new_tokens": 256
+  },
+  "verification_prompt": "\nBạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nChỉ sử dụng bằng chứng được cung cấp.\n\nCác nhãn:\n- SUPPORTED: bằng chứng hỗ trợ phát biểu.\n- REFUTED: bằng chứng bác bỏ phát biểu.\n- NEI: bằng chứng không đủ để kết luận.\n\nKhông sử dụng kiến thức bên ngoài.\nKhông tự tạo evidence ID.\n\nNếu kết luận NEI, trả về evidence_ids rỗng.\n\nChỉ trả về một JSON object hợp lệ.\nKhông sử dụng Markdown.\n\nCấu trúc:\n{\n    \"verdict\": \"SUPPORTED hoặc REFUTED hoặc NEI\",\n    \"explanation\": \"Giải thích ngắn bằng tiếng Việt\",\n    \"evidence_ids\": [\"E1\"]\n}\n",
+  "vietnamese_test": {
+    "response": "Retrieval-Augmented Generation (RAG) là một phương pháp kết hợp giữa việc trích xuất thông tin từ cơ sở dữ liệu và sinh ra văn bản dựa trên thông tin đó. Phương pháp này giúp mô hình AI tạo ra nội dung chính xác và cập nhật hơn. RAG thường được sử dụng trong các ứng dụng như chatbot và câu trả lời tự động.",
+    "input_tokens": 41,
+    "output_tokens": 79,
+    "latency_seconds": 2.2324,
+    "tokens_per_second": 35.39
+  },
+  "smoke_tests": [
+    {
+      "id": "S001",
+      "claim": "Nguyễn Du là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "SUPPORTED",
+      "predicted": "SUPPORTED",
+      "correct": true,
+      "response": "{\n    \"verdict\": \"SUPPORTED\",\n    \"explanation\": \"Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ phát biểu rằng Nguyễn Du là tác giả Truyện Kiều.\",\n    \"evidence_ids\": [\"E1\"]\n}",
+      "input_tokens": 199,
+      "output_tokens": 60,
+      "latency_seconds": 1.1282,
+      "tokens_per_second": 53.18,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "SUPPORTED",
+        "explanation": "Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ phát biểu rằng Nguyễn Du là tác giả Truyện Kiều.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    },
+    {
+      "id": "S002",
+      "claim": "Nguyễn Trãi là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "REFUTED",
+      "predicted": "REFUTED",
+      "correct": true,
+      "response": "{\n    \"verdict\": \"REFUTED\",\n    \"explanation\": \"Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.\",\n    \"evidence_ids\": [\"E1\"]\n}",
+      "input_tokens": 200,
+      "output_tokens": 53,
+      "latency_seconds": 0.9809,
+      "tokens_per_second": 54.03,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "REFUTED",
+        "explanation": "Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    },
+    {
+      "id": "S003",
+      "claim": "Nguyễn Du từng đến Nhật Bản.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "NEI",
+      "predicted": "NEI",
+      "correct": true,
+      "response": "{\n    \"verdict\": \"NEI\",\n    \"explanation\": \"Bằng chứng không cung cấp thông tin về việc Nguyễn Du có từng đến Nhật Bản hay không.\",\n    \"evidence_ids\": []\n}",
+      "input_tokens": 196,
+      "output_tokens": 46,
+      "latency_seconds": 0.8602,
+      "tokens_per_second": 53.47,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "NEI",
+        "explanation": "Bằng chứng không cung cấp thông tin về việc Nguyễn Du có từng đến Nhật Bản hay không.",
+        "evidence_ids": []
+      }
+    }
+  ]
+}

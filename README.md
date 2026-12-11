@@ -6,9 +6,10 @@ evaluate whether tracking dependencies between subclaims and retrieving more
 evidence when coverage is incomplete improves verification compared with
 direct LLM, naive RAG, and iterative RAG baselines.
 
-The local stack uses VS Code, Python 3.12, uv, and Marimo. The planned experiments
+The local stack uses VS Code, Python 3.13.11, uv, and Marimo. The planned experiments
 use Datasets, pandas, NumPy, rank-bm25, scikit-learn, matplotlib, Pydantic, and
-python-dotenv. Development tools are pytest and Ruff.
+python-dotenv. Gemini inference uses google-genai 2.31.0. Development tools are
+pytest and Ruff; the Qwen GPU stack is optional and is not installed by default.
 
 ## Repository structure
 
@@ -16,7 +17,8 @@ python-dotenv. Development tools are pytest and Ruff.
 | --- | --- |
 | `data/` | Raw data, processed data, and annotations |
 | `notebooks/` | Environment check and planned research notebooks, including `05_d_ccar.py` |
-| `src/` | Planned retrieval, verification, decomposition, agents, and evaluation code |
+| `src/llm/` | Shared inference contract, schemas, Gemini client and optional Qwen client |
+| `src/` | Source import probe and planned research components |
 | `experiments/` | Experiment configurations, results, and local runtime logs |
 | `docs/` | Literature, papers, and research report |
 | `scripts/`, `tests/` | Environment checks, future helper scripts, and tests |
@@ -27,7 +29,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run th
 commands from the project root in the VS Code terminal:
 
 ```powershell
-uv python install 3.12
+uv python install 3.13.11
 uv lock --check
 uv sync --locked
 uv run python scripts/check_environment.py
@@ -44,12 +46,301 @@ uv run marimo edit notebooks/00_environment_check.py
 Check the environment table and click **Run Smoke Test**. The expected output
 is **10**.
 
-## Molab plan and research status
+## Phase 1.4B: Molab environment notebook
 
-The local environment and smoke-test notebook are ready. The next step for
-[Molab](https://docs.marimo.io/guides/molab/) is to run the same notebook in a
-cloud session and verify its package imports and smoke-test output.
+The original `notebooks/00_environment_check.py` is preserved. Run the new
+notebook from the repository root:
+
+```powershell
+uv run marimo edit notebooks/00_molab_environment.py
+uv run marimo check notebooks/00_molab_environment.py
+uv run ruff check notebooks/00_molab_environment.py src/retrieval/environment_probe.py
+uv run pytest -q tests/test_molab_environment.py
+```
+
+Local Python is pinned to 3.13.11 in `.python-version`. The project and Molab
+notebook accept Python `>=3.13,<3.14`; version checks compare major/minor only.
+
+The notebook reports Python 3.13 compatibility, OS/architecture, logical CPUs,
+physical RAM, NVIDIA GPU information (when `nvidia-smi` works), and import status
+plus installed versions for the original nine research dependencies. The local
+`scripts/check_environment.py` also checks the newly added Gemini SDK.
+Missing dependencies or hardware queries are reported rather than silently passed.
+
+### Manual Molab source checks
+
+1. Open [Molab](https://molab.marimo.io/) and import/upload
+   `notebooks/00_molab_environment.py` into a Python server session. If the UI
+   offers no local notebook import, create a notebook and transfer the code cells
+   from this file into its editor. Do not use a WebAssembly preview. See the
+   [Molab guide](https://docs.marimo.io/guides/molab/).
+2. Use Python 3.13 (local target: 3.13.11). The notebook declares its nine dependencies in inline script
+   metadata; if any imports fail, install those packages through Molab's package
+   manager and rerun the environment cell. No GPU packages are needed.
+3. Transfer repository source separately; importing a notebook does not imply a
+   repository clone. For a minimal snapshot, create a ZIP locally containing the
+   current `pyproject.toml` and `src/retrieval/environment_probe.py`, preserving
+   their relative paths. Upload that trusted ZIP through Molab's file sidebar.
+   Extract it in a temporary notebook cell, replacing the example paths:
+
+   ```python
+   from zipfile import ZipFile
+
+   with ZipFile("/path/to/source-snapshot.zip") as snapshot:
+       snapshot.extractall("/path/to/source-snapshot")
+   ```
+
+   Do not include `.env`, credentials, `.venv`, datasets, or model weights.
+   Enter `/path/to/source-snapshot` in **Repository root**. The same field accepts
+   a complete repository uploaded and extracted with its directory structure intact.
+4. If the snapshot has no `.git`, optionally enter the original full commit SHA
+   (obtain locally with `git rev-parse HEAD`). The report labels it as manual and
+   unverified; otherwise SHA is `unknown`. Git checkouts report HEAD and whether
+   the working tree is dirty. HEAD alone does not identify uncommitted edits.
+5. Click **Run Source Import Test**. Expect `import_test.status: "ok"` and
+   `Repository source import successful.` This tests an actual import from the
+   selected source directory in a fresh Python interpreter; it makes no network call.
+6. Review Python compatibility, all nine import results, RAM/GPU status and source
+   status, then click **Download JSON environment report**. Keep the JSON as real
+   cloud execution evidence. After changing source/root, click the test again;
+   after installing packages or changing hardware, rerun the environment cell.
+
+For normal source imports from the repository root (local or extracted snapshot),
+add its `src` directory explicitly; no editable package install is assumed:
+
+```python
+import sys
+from pathlib import Path
+
+repository_root = Path.cwd()  # Or the absolute path to the extracted snapshot.
+sys.path.insert(0, str(repository_root / "src"))
+from retrieval.environment_probe import check_connection
+
+print(check_connection())
+```
+
+The notebook needs no source upload for hardware/dependency checks or JSON export;
+the source test remains `not_run` until requested. RAM is host-visible physical
+memory, which may exceed a container quota. An unavailable `nvidia-smi` means GPU
+availability is unknown, not proof that no GPU exists. Imports do not verify GPU
+computation. Cloud versions may differ from local `uv.lock`; the report records
+actual installed versions, and the inline dependencies are intentionally unpinned.
+
+The supplied `experiments/results/setup/molab_environment_report.json` records
+successful cloud hardware/dependency checks, but its source import test is
+`not_run` and its source SHA is unknown. Rerun the source check after uploading
+the new clients; the existing report does not verify their integration.
+
+## Phase 1.4: shared LLM inference
+
+### Historical evidence and verified configurations
+
+The supplied standalone reports `qwen3_8b_smoke_test.json` and
+`gemini_smoke_test.json` each record 3/3 correct Vietnamese verification cases
+with valid JSON. They are preserved as historical evidence. These are tiny smoke
+tests, not a benchmark, and do not establish general fact-verification accuracy,
+multi-hop reasoning performance, or successful execution of the new shared clients.
+
+| Setting | Qwen | Gemini |
+| --- | --- | --- |
+| Requested model | `Qwen/Qwen3-8B` | `gemini-3.5-flash-lite` |
+| Revision | `b968826d9c46dd6066d109eabc6255188de91218` | Actual model version recorded from each API response |
+| Runtime | CUDA, BF16; no FP16/CPU fallback | Gemini Developer API |
+| Thinking | Disabled | `minimal`, thoughts not included |
+| Temperature | 0.7 | 1.0 |
+| Sampling | top-p 0.8, top-k 20, min-p 0.0 | Provider defaults for unspecified sampling fields |
+| Seed | 42, reset before each generation | Unavailable; no seed claimed |
+| Output limit | 256 new tokens | 1024 output tokens |
+| Timeout/retries | No extra retry wrapper | 60000 ms, one total attempt |
+| Grounding | No external evidence retrieval | Disabled; no tools configured |
+
+Both providers reuse the same three historical cases. Their original
+provider-specific system prompts are retained in `scripts/smoke_test_llm.py`;
+the Gemini native JSON Schema path and Qwen prompted JSON path remain distinct.
+
+Observed Molab versions from the preserved reports:
+
+| Dependency | Observed version |
+| --- | --- |
+| Python | 3.13.11 |
+| PyTorch / CUDA | `2.11.0+cu130` / `13.0` |
+| Transformers | 5.20.1 |
+| Accelerate | 1.16.0 |
+| huggingface-hub | 2.2.0 |
+| safetensors | 0.8.0 |
+| google-genai | 2.31.0 |
+| Pydantic | 2.14.1 |
+| Marimo | 0.26.1 |
+
+The reported GPU is an NVIDIA RTX PRO 6000 Blackwell Server Edition. GPU inference
+was recorded in BF16. These are observed historical versions, not measurements
+from the current Windows environment. New integration reports record installed
+versions again; the default local Pydantic version may differ.
+
+The two standalone inference notebooks retain their experimental code. Only
+their inline dependency metadata is corrected, including the exact CUDA wheel
+and its explicit PyTorch index for the Qwen notebook. The original Qwen notebook
+resolves the current Hub revision and has an FP16 fallback: to replicate its
+historical result, check that its reported revision and dtype still match above.
+The shared Qwen client instead pins that revision and refuses a BF16 fallback.
+
+### Local setup and API key handling
+
+```powershell
+uv lock --check
+uv sync --locked
+uv run python scripts/check_environment.py
+uv run pytest -q
+uv run ruff check src/llm scripts/smoke_test_llm.py scripts/check_environment.py tests/test_llm.py
+uv run marimo check notebooks/00_environment_check.py notebooks/00_molab_environment.py notebooks/00_llm_inference.py notebooks/00_gemini_inference.py
+```
+
+Default sync installs the Gemini SDK and CPU-safe research/dev dependencies.
+The Linux-only `qwen` extra declares the observed GPU package versions and CUDA
+wheel index; it is not part of default sync. Do not run an extra sync in a tested
+Molab runtime just to upload source: retain the existing matching GPU packages.
+The Qwen standalone notebook is intended for a Linux GPU session, not Windows.
+No setup command downloads model weights; `QwenClient.load()` explicitly may do so.
+
+For Gemini, set `GEMINI_API_KEY` in the process environment using the cloud's
+secret mechanism, or enter it locally without placing it in terminal history:
+
+```powershell
+$geminiSecret = Read-Host 'GEMINI_API_KEY' -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $geminiSecret).Password
+Remove-Variable geminiSecret
+```
+
+The clients do not automatically read `.env` files. If using a local ignored
+`.env`, explicitly call `load_dotenv()` in your own runner. `.env.example` has an
+empty placeholder only. Do not paste a real key into notebook cells or reports.
+Remove the session key when finished with `Remove-Item Env:GEMINI_API_KEY`.
+
+### Client usage from a repository root or uploaded snapshot
+
+```python
+import sys
+from pathlib import Path
+
+repository_root = Path.cwd()  # Replace with the extracted snapshot root on Molab.
+sys.path.insert(0, str(repository_root / "src"))
+sys.path.insert(0, str(repository_root))
+
+from llm import GeminiClient, QwenClient, VerificationResult
+from scripts.smoke_test_llm import VERIFICATION_PROMPTS
+
+client = GeminiClient()  # No request and no key read during construction.
+# Alternative in a matching GPU runtime only:
+# client = QwenClient().load()  # Explicitly downloads/loads the pinned model once.
+
+result = client.generate_structured(
+    "Phát biểu: Nguyễn Du là tác giả Truyện Kiều.\n\n"
+    "Bằng chứng:\nE1: Truyện Kiều do Nguyễn Du sáng tác.",
+    VerificationResult,
+    system_prompt=VERIFICATION_PROMPTS[client.provider],
+    allowed_evidence_ids={"E1"},
+)
+print(result.to_dict())
+```
+
+`generate_text()` returns the same normalized envelope without schema validation.
+For Qwen structured generation, include the desired JSON format in the prompt,
+as in the historical verification prompt; its schema argument validates the
+completion after generation, rather than applying constrained decoding.
+
+`InferenceResult` exposes provider, requested/actual model, model revision, status,
+raw generated text, token counts, latency, finish reason, safe error type/code and
+validated `parsed` output. Unavailable values remain `None`. It stores generated
+text, not SDK HTTP objects or exception messages. Qwen latency covers synchronized
+generation; Gemini latency covers the SDK call, so their scopes differ.
+Qwen finish reason is inferred from generated EOS/length; unavailable thinking
+token counts remain `None` even though thinking is disabled. Token totals for
+Gemini are taken only from SDK metadata, not reconstructed.
+
+Only `status == "ok"` with a validated `parsed` result is a prediction. Invalid
+JSON/verdicts/evidence IDs return `invalid_output`; empty responses and unfinished
+generations have separate statuses. API errors, timeouts and HTTP 429 are recorded
+as errors. None of these failures is converted to `NEI`. Valid `NEI` requires
+empty evidence IDs; `SUPPORTED`/`REFUTED` require at least one supplied evidence ID.
+The schema checks format and evidence references, not factual correctness.
+
+### Shared smoke test and manual Molab workflow
+
+Select the provider explicitly. These commands perform real inference:
+
+```powershell
+uv run python scripts/smoke_test_llm.py --provider gemini
+```
+
+In a matching Molab GPU runtime, run with that runtime's Python instead of replacing
+its packages with a new environment:
+
+```bash
+python /path/to/vietnamese-agentic-rag/scripts/smoke_test_llm.py --provider qwen
+```
+
+Both commands default to unique
+`experiments/results/setup/<provider>_shared_integration_<timestamp>.json` files.
+`--output <new-path>` selects a destination; existing files are refused.
+`--source-sha <full-40-character-SHA>` labels an uploaded snapshot revision as
+manual/unverified. Otherwise the report records Git HEAD/dirty state when available
+or an unknown revision. Exit code is 0 only when all three cases pass; failures
+produce exit code 1 and a report. No provider/model fallback is performed.
+
+To run interactively after manual upload:
+
+1. Upload/extract the current `src/` and `scripts/` together, plus project metadata.
+   Do not include credentials, `.venv`, model weights or datasets. Importing only
+   a notebook does not upload its source modules.
+2. Check installed runtime versions against the observed table. Keep the tested
+   GPU runtime intact; install only missing packages deliberately. Restart the
+   notebook kernel after replacing imported source to avoid stale module caches.
+3. In a new Molab notebook, add the following as separate cells. Set a real source
+   path and deliberately choose either client. Configure a Gemini key separately.
+
+```python
+import json
+import sys
+from pathlib import Path
+import marimo as mo
+
+repository_root = Path("/path/to/vietnamese-agentic-rag")
+sys.path.insert(0, str(repository_root / "src"))
+sys.path.insert(0, str(repository_root))
+from llm import GeminiClient, QwenClient
+from scripts.smoke_test_llm import run_smoke_test
+
+client = GeminiClient()
+# GPU alternative: client = QwenClient().load()
+```
+
+```python
+run_integration = mo.ui.run_button(label="Run shared client smoke test")
+run_integration
+```
+
+```python
+mo.stop(not run_integration.value)
+integration_report = run_smoke_test(client, source_sha=None)  # Or your recorded SHA.
+mo.download(
+    data=json.dumps(integration_report, ensure_ascii=False, indent=2).encode("utf-8"),
+    filename=f"{client.provider}_shared_integration.json",
+    mimetype="application/json",
+)
+```
+
+4. Download the integration report into `experiments/results/setup/` under a new
+   name. Download edited notebooks/source separately; preserve the original reports.
+   After Gemini use, call `client.close()` to release its connection.
+
+Remaining real-inference checks: run both shared clients on Molab, verify all
+three cases and their JSON/evidence validation, inspect actual model/revision,
+runtime versions, usage/latency and source SHA, and retain the new integration
+reports. Offline mocks and the old standalone reports do not complete these checks.
+
+## Research status
 
 Dataset preparation, baseline implementations, D-CCAR, and evaluation are
-planned. No experiment results are available. The empty `.env.example` lists
-the settings reserved for future LLM integration.
+planned. Only the supplied environment and standalone inference smoke-test evidence
+is available; no RAG/D-CCAR evaluation results exist. Shared client cloud acceptance
+remains pending the real-inference checks above.

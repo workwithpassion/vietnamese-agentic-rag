@@ -6,9 +6,10 @@ import sys
 from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
 
-# Map the distributions declared in pyproject.toml to their import names.
+# Core research and Gemini SDK imports; optional GPU packages are not checked locally.
 RESEARCH_DEPENDENCIES = {
     "datasets": "datasets",
+    "google-genai": "google.genai",
     "marimo": "marimo",
     "matplotlib": "matplotlib",
     "numpy": "numpy",
@@ -35,9 +36,9 @@ def main():
     print(f"OS: {platform.system()} {platform.release()}")
     print(f"Architecture: {platform.machine()}")
 
-    passed = sys.version_info[:2] == (3, 12)
+    passed = sys.version_info[:2] == (3, 13)
     status = "PASS" if passed else "FAIL"
-    print(f"[{status}] Python 3.12")
+    print(f"[{status}] Python 3.13")
 
     for distribution, module in RESEARCH_DEPENDENCIES.items():
         try:

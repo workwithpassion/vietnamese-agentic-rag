@@ -1,0 +1,161 @@
+{
+  "phase": "1.4B.3",
+  "timestamp": "2026-12-11T04:40:21.055952+00:00",
+  "environment": {
+    "python": "3.13.11",
+    "google-genai": "2.31.0",
+    "pydantic": "2.14.1",
+    "marimo": "0.26.1",
+    "api_key_available": true
+  },
+  "generation_config": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1.0,
+    "max_output_tokens": 1024,
+    "thinking_level": "minimal",
+    "grounding": false,
+    "timeout_ms": 60000,
+    "max_attempts": 1
+  },
+  "verification_prompt": "\nBạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nChỉ sử dụng bằng chứng được cung cấp.\n\nCác nhãn:\n- SUPPORTED: bằng chứng hỗ trợ phát biểu.\n- REFUTED: bằng chứng bác bỏ phát biểu.\n- NEI: bằng chứng không đủ để kết luận.\n\nKhông sử dụng kiến thức bên ngoài.\nKhông tự tạo evidence ID.\n\nNếu kết luận NEI, trả về evidence_ids rỗng.\n\nGiải thích ngắn bằng tiếng Việt.\nChỉ trả về một JSON object hợp lệ.\nKhông sử dụng Markdown.\n",
+  "schema": {
+    "properties": {
+      "verdict": {
+        "enum": [
+          "SUPPORTED",
+          "REFUTED",
+          "NEI"
+        ],
+        "title": "Verdict",
+        "type": "string"
+      },
+      "explanation": {
+        "title": "Explanation",
+        "type": "string"
+      },
+      "evidence_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Evidence Ids",
+        "type": "array"
+      }
+    },
+    "required": [
+      "verdict",
+      "explanation",
+      "evidence_ids"
+    ],
+    "title": "GeminiVerificationResult",
+    "type": "object"
+  },
+  "vietnamese_test": {
+    "status": "ok",
+    "response": "**Retrieval-Augmented Generation (RAG)** là kỹ thuật kết hợp giữa việc tìm kiếm thông tin từ cơ sở dữ liệu bên ngoài và khả năng sinh văn bản của mô hình ngôn ngữ lớn. Khi nhận câu hỏi, hệ thống sẽ tự động truy xuất các tài liệu liên quan nhất để làm ngữ cảnh. Nhờ đó, mô hình có thể tạo ra câu trả lời chính xác, cập nhật và giảm thiểu tình trạng bịa đặt thông tin.",
+    "requested_model": "gemini-3.5-flash-lite",
+    "actual_model": "gemini-3.5-flash-lite",
+    "finish_reason": "FinishReason.STOP",
+    "input_tokens": 25,
+    "output_tokens": 94,
+    "thinking_tokens": null,
+    "total_tokens": 119,
+    "latency_seconds": 1.5465,
+    "tokens_per_second": 60.78
+  },
+  "smoke_tests": [
+    {
+      "id": "S001",
+      "claim": "Nguyễn Du là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "SUPPORTED",
+      "predicted": "SUPPORTED",
+      "correct": true,
+      "status": "ok",
+      "response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ cho phát biểu.\",\n  \"evidence_ids\": [\n    \"E1\"\n  ]\n}",
+      "requested_model": "gemini-3.5-flash-lite",
+      "actual_model": "gemini-3.5-flash-lite",
+      "finish_reason": "FinishReason.STOP",
+      "input_tokens": 158,
+      "output_tokens": 59,
+      "thinking_tokens": null,
+      "total_tokens": 217,
+      "latency_seconds": 0.8994,
+      "tokens_per_second": 65.6,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "SUPPORTED",
+        "explanation": "Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ cho phát biểu.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    },
+    {
+      "id": "S002",
+      "claim": "Nguyễn Trãi là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "REFUTED",
+      "predicted": "REFUTED",
+      "correct": true,
+      "status": "ok",
+      "response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Bằng chứng chỉ rõ Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.\",\n  \"evidence_ids\": [\n    \"E1\"\n  ]\n}",
+      "requested_model": "gemini-3.5-flash-lite",
+      "actual_model": "gemini-3.5-flash-lite",
+      "finish_reason": "FinishReason.STOP",
+      "input_tokens": 159,
+      "output_tokens": 58,
+      "thinking_tokens": null,
+      "total_tokens": 217,
+      "latency_seconds": 0.7195,
+      "tokens_per_second": 80.61,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "REFUTED",
+        "explanation": "Bằng chứng chỉ rõ Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    },
+    {
+      "id": "S003",
+      "claim": "Nguyễn Du từng đến Nhật Bản.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "NEI",
+      "predicted": "NEI",
+      "correct": true,
+      "status": "ok",
+      "response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Bằng chứng chỉ cho biết Truyện Kiều do Nguyễn Du sáng tác, không đề cập đến việc ông từng đến Nhật Bản.\",\n  \"evidence_ids\": []\n}",
+      "requested_model": "gemini-3.5-flash-lite",
+      "actual_model": "gemini-3.5-flash-lite",
+      "finish_reason": "FinishReason.STOP",
+      "input_tokens": 155,
+      "output_tokens": 54,
+      "thinking_tokens": null,
+      "total_tokens": 209,
+      "latency_seconds": 0.6674,
+      "tokens_per_second": 80.91,
+      "validation_status": "PASS",
+      "parsed": {
+        "verdict": "NEI",
+        "explanation": "Bằng chứng chỉ cho biết Truyện Kiều do Nguyễn Du sáng tác, không đề cập đến việc ông từng đến Nhật Bản.",
+        "evidence_ids": []
+      }
+    }
+  ],
+  "summary": {
+    "expected_cases": 3,
+    "executed_cases": 3,
+    "correct_cases": 3,
+    "valid_json_cases": 3,
+    "complete": true,
+    "all_passed": true
+  }
+}

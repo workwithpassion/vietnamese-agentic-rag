@@ -1,0 +1,181 @@
+{
+  "report_kind": "shared_client_integration",
+  "schema_version": 1,
+  "timestamp": "2026-12-11T05:22:58.997847+00:00",
+  "environment": {
+    "python": "3.13.11",
+    "os": "Linux",
+    "dependencies": {
+      "google-genai": "2.31.0",
+      "torch": "2.11.0",
+      "transformers": "5.20.1",
+      "accelerate": "1.16.0",
+      "huggingface-hub": "2.7.0",
+      "safetensors": "0.8.0",
+      "pydantic": "2.14.1",
+      "marimo": "0.26.1"
+    }
+  },
+  "source": {
+    "sha": null,
+    "origin": "unknown",
+    "dirty": null
+  },
+  "configuration": {
+    "provider": "qwen",
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "dtype": "bfloat16",
+    "device": "cuda:0",
+    "enable_thinking": false,
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "max_new_tokens": 256
+  },
+  "verification_prompt": "\nBạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nChỉ sử dụng bằng chứng được cung cấp.\n\nCác nhãn:\n- SUPPORTED: bằng chứng hỗ trợ phát biểu.\n- REFUTED: bằng chứng bác bỏ phát biểu.\n- NEI: bằng chứng không đủ để kết luận.\n\nKhông sử dụng kiến thức bên ngoài.\nKhông tự tạo evidence ID.\n\nNếu kết luận NEI, trả về evidence_ids rỗng.\n\nChỉ trả về một JSON object hợp lệ.\nKhông sử dụng Markdown.\n\nCấu trúc:\n{\n    \"verdict\": \"SUPPORTED hoặc REFUTED hoặc NEI\",\n    \"explanation\": \"Giải thích ngắn bằng tiếng Việt\",\n    \"evidence_ids\": [\"E1\"]\n}\n",
+  "schema": {
+    "properties": {
+      "verdict": {
+        "enum": [
+          "SUPPORTED",
+          "REFUTED",
+          "NEI"
+        ],
+        "title": "Verdict",
+        "type": "string"
+      },
+      "explanation": {
+        "title": "Explanation",
+        "type": "string"
+      },
+      "evidence_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Evidence Ids",
+        "type": "array"
+      }
+    },
+    "required": [
+      "verdict",
+      "explanation",
+      "evidence_ids"
+    ],
+    "title": "VerificationResult",
+    "type": "object"
+  },
+  "smoke_tests": [
+    {
+      "id": "S001",
+      "claim": "Nguyễn Du là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "SUPPORTED",
+      "provider": "qwen",
+      "requested_model": "Qwen/Qwen3-8B",
+      "status": "ok",
+      "actual_model": "Qwen/Qwen3-8B",
+      "model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "raw_response": "{\n    \"verdict\": \"SUPPORTED\",\n    \"explanation\": \"Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ phát biểu rằng Nguyễn Du là tác giả Truyện Kiều.\",\n    \"evidence_ids\": [\"E1\"]\n}",
+      "input_tokens": 199,
+      "output_tokens": 60,
+      "thinking_tokens": null,
+      "total_tokens": 259,
+      "latency_seconds": 1.9350652129996888,
+      "finish_reason": "eos",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "SUPPORTED",
+        "explanation": "Bằng chứng E1 khẳng định Truyện Kiều do Nguyễn Du sáng tác, hỗ trợ phát biểu rằng Nguyễn Du là tác giả Truyện Kiều.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      "predicted": "SUPPORTED",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "S002",
+      "claim": "Nguyễn Trãi là tác giả Truyện Kiều.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "REFUTED",
+      "provider": "qwen",
+      "requested_model": "Qwen/Qwen3-8B",
+      "status": "ok",
+      "actual_model": "Qwen/Qwen3-8B",
+      "model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "raw_response": "{\n    \"verdict\": \"REFUTED\",\n    \"explanation\": \"Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.\",\n    \"evidence_ids\": [\"E1\"]\n}",
+      "input_tokens": 200,
+      "output_tokens": 53,
+      "thinking_tokens": null,
+      "total_tokens": 253,
+      "latency_seconds": 0.9753977760001362,
+      "finish_reason": "eos",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "REFUTED",
+        "explanation": "Bằng chứng E1 xác nhận rằng Truyện Kiều do Nguyễn Du sáng tác, không phải Nguyễn Trãi.",
+        "evidence_ids": [
+          "E1"
+        ]
+      },
+      "predicted": "REFUTED",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "id": "S003",
+      "claim": "Nguyễn Du từng đến Nhật Bản.",
+      "evidence": {
+        "E1": "Truyện Kiều do Nguyễn Du sáng tác."
+      },
+      "expected": "NEI",
+      "provider": "qwen",
+      "requested_model": "Qwen/Qwen3-8B",
+      "status": "ok",
+      "actual_model": "Qwen/Qwen3-8B",
+      "model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "raw_response": "{\n    \"verdict\": \"NEI\",\n    \"explanation\": \"Bằng chứng không cung cấp thông tin về việc Nguyễn Du có từng đến Nhật Bản hay không.\",\n    \"evidence_ids\": []\n}",
+      "input_tokens": 196,
+      "output_tokens": 46,
+      "thinking_tokens": null,
+      "total_tokens": 242,
+      "latency_seconds": 0.8556534389999797,
+      "finish_reason": "eos",
+      "error_type": null,
+      "error_code": null,
+      "parsed": {
+        "verdict": "NEI",
+        "explanation": "Bằng chứng không cung cấp thông tin về việc Nguyễn Du có từng đến Nhật Bản hay không.",
+        "evidence_ids": []
+      },
+      "predicted": "NEI",
+      "correct": true,
+      "validation_status": "PASS",
+      "evidence_ids": []
+    }
+  ],
+  "summary": {
+    "expected_cases": 3,
+    "executed_cases": 3,
+    "correct_cases": 3,
+    "valid_json_cases": 3,
+    "complete": true,
+    "all_passed": true
+  }
+}

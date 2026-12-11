@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "report_created_at_utc": "2026-12-11T04:00:00.551989+00:00",
+  "environment": {
+    "checked_at_utc": "2026-12-11T03:59:56.554619+00:00",
+    "python": {
+      "version": "3.13.11",
+      "required": ">=3.13,<3.14",
+      "matches": true
+    },
+    "os": "Linux",
+    "os_release": "4.19.0-gvisor",
+    "architecture": "x86_64",
+    "logical_cpu_count": 20,
+    "ram": {
+      "status": "ok",
+      "total_bytes": 171798691840,
+      "method": "/proc/meminfo",
+      "scope": "host-visible physical RAM; container limit may differ"
+    },
+    "gpu": {
+      "status": "ok",
+      "available": true,
+      "columns": [
+        "name",
+        "memory_total_MiB",
+        "driver_version"
+      ],
+      "gpus": [
+        "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887, 595.71.05"
+      ]
+    },
+    "dependencies": [
+      {
+        "distribution": "datasets",
+        "module": "datasets",
+        "version": "5.1.0",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "marimo",
+        "module": "marimo",
+        "version": "0.26.1",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "matplotlib",
+        "module": "matplotlib",
+        "version": "3.11.2",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "numpy",
+        "module": "numpy",
+        "version": "2.5.5",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "pandas",
+        "module": "pandas",
+        "version": "3.0.6",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "pydantic",
+        "module": "pydantic",
+        "version": "2.14.1",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "python-dotenv",
+        "module": "dotenv",
+        "version": "1.2.4",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "rank-bm25",
+        "module": "rank_bm25",
+        "version": "0.2.2",
+        "import_status": "ok"
+      },
+      {
+        "distribution": "scikit-learn",
+        "module": "sklearn",
+        "version": "1.9.1",
+        "import_status": "ok"
+      }
+    ]
+  },
+  "source": {
+    "repository_root": "unknown",
+    "revision": {
+      "sha": "unknown",
+      "origin": "unknown",
+      "dirty": "unknown"
+    },
+    "import_test": {
+      "status": "not_run",
+      "reason": "Set repository root and click test button"
+    }
+  }
+}
