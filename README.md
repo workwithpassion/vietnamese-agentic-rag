@@ -128,8 +128,8 @@ actual installed versions, and the inline dependencies are intentionally unpinne
 
 The supplied `experiments/results/setup/molab_environment_report.json` records
 successful cloud hardware/dependency checks, but its source import test is
-`not_run` and its source SHA is unknown. Rerun the source check after uploading
-the new clients; the existing report does not verify their integration.
+`not_run` and its source SHA is unknown. Execution of the shared clients is
+recorded separately by the integration reports below.
 
 ## Phase 1.4: shared LLM inference
 
@@ -333,14 +333,30 @@ mo.download(
    name. Download edited notebooks/source separately; preserve the original reports.
    After Gemini use, call `client.close()` to release its connection.
 
-Remaining real-inference checks: run both shared clients on Molab, verify all
-three cases and their JSON/evidence validation, inspect actual model/revision,
-runtime versions, usage/latency and source SHA, and retain the new integration
-reports. Offline mocks and the old standalone reports do not complete these checks.
+Both shared clients passed their recorded Molab integration smoke tests.
+[Gemini](experiments/results/setup/gemini_shared_integration.json) and
+[Qwen](experiments/results/setup/qwen_shared_integration.json) each report 3/3
+correct verdicts and 3/3 valid JSON cases. The source Git revision is unknown
+in both reports, so the exact source commit used for those runs is unverified.
+
+## Phase 1.5: ViWikiFC dataset exploration
+
+The [Molab exploration report](experiments/results/dataset/viwikifc_dataset_exploration.json)
+records **20,919 records** at dataset revision
+`0089cbaac1a58458893b11c5cc067c4a37843f8c`. The train-derived corpus contains
+**3,812 unique sentence documents**. Source evidence is present in this corpus
+for **2,088/2,090 dev** records and **2,091/2,091 test** records.
+The B0 majority-class baseline on test achieved **accuracy 0.3385939741750359**
+and **macro-F1 0.1686316541622008**.
+
+PairID encodes the gold label for all records. PairID collisions and inconsistent
+evidence mappings were observed. The 30 pilot annotations remain LLM-assisted
+drafts pending human review. The notebook verifies every sample-to-record mapping
+against the mapping saved in the historical report before joining the draft.
+Suitability for dependent multi-hop verification remains unverified.
 
 ## Research status
 
-Dataset preparation, baseline implementations, D-CCAR, and evaluation are
-planned. Only the supplied environment and standalone inference smoke-test evidence
-is available; no RAG/D-CCAR evaluation results exist. Shared client cloud acceptance
-remains pending the real-inference checks above.
+Environment checks, standalone and shared inference smoke tests, and initial
+dataset exploration are recorded. Retrieval, RAG baselines, D-CCAR, and their
+evaluation remain planned.
