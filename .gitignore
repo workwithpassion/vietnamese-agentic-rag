@@ -1,0 +1,21 @@
+# Python environments and caches
+.venv/
+venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__marimo__/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Datasets and runtime logs
+/data/raw/*
+/data/processed/*
+/experiments/logs/*
+*.log

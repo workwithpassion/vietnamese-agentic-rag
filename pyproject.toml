@@ -1,0 +1,19 @@
+[project]
+name = "vietnamese-agentic-rag"
+version = "0.1.0"
+description = "Vietnamese fact verification research with agentic RAG"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "datasets",
+    "marimo",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pydantic",
+    "python-dotenv",
+    "rank-bm25",
+    "scikit-learn",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
