@@ -12,6 +12,12 @@ class VerificationResult(BaseModel):
     evidence_ids: list[str]
 
 
+# Keep this schema independent of the evidence-based task.
+class DirectVerificationResult(BaseModel):
+    verdict: Literal["SUPPORTED", "REFUTED", "NEI"]
+    explanation: str
+
+
 class EvidenceValidationError(ValueError):
     """A schema-valid prediction violated the supplied evidence contract."""
 

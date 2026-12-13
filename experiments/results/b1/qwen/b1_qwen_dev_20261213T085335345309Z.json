@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "phase": "1.6.3",
+  "method": "B1",
+  "provider": "qwen",
+  "generated_at_utc": "2026-12-13T08:52:17.456053+00:00",
+  "source": {
+    "sha": null,
+    "origin": "unknown",
+    "dirty": null
+  },
+  "dataset_id": "High-Will/ViWikiFC",
+  "dataset_revision": "0089cbaac1a58458893b11c5cc067c4a37843f8c",
+  "dataset_fingerprints": {
+    "dev_inference_inputs": "103697b11a0d7f0bce5c2d1e779662e503e1139f4fc80a8008982e19c5bf3dbe",
+    "dev_gold_records": "960d381283de67d7710028f82e5edc68027f1bc313796656f80e4e9827794c12"
+  },
+  "split": "dev",
+  "sampling": {
+    "strategy": "stratified_sha256",
+    "seed": 42,
+    "samples_per_class": 10,
+    "fingerprint": "b597bd8e864056d61081aa94b43cbb72441d7a829dc2cb0e62c9db3436635586",
+    "record_ids": [
+      "dev:1970",
+      "dev:1253",
+      "dev:2029",
+      "dev:784",
+      "dev:939",
+      "dev:1816",
+      "dev:997",
+      "dev:723",
+      "dev:1105",
+      "dev:537",
+      "dev:925",
+      "dev:1377",
+      "dev:1285",
+      "dev:354",
+      "dev:854",
+      "dev:1715",
+      "dev:156",
+      "dev:200",
+      "dev:1016",
+      "dev:1567",
+      "dev:1886",
+      "dev:532",
+      "dev:1719",
+      "dev:1674",
+      "dev:1494",
+      "dev:239",
+      "dev:1872",
+      "dev:597",
+      "dev:1456",
+      "dev:1671"
+    ]
+  },
+  "prompt": {
+    "version": "b1_zero_shot_v1",
+    "system_prompt": "Bạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nHãy đánh giá phát biểu dựa trên kiến thức của bạn.\nKhông sử dụng công cụ tìm kiếm hoặc bằng chứng bên ngoài.\n\nChọn đúng một nhãn:\n\n- SUPPORTED: Có đủ cơ sở để xác định phát biểu đúng.\n- REFUTED: Có đủ cơ sở để xác định phát biểu sai.\n- NEI: Không đủ cơ sở để xác định phát biểu đúng hay sai.\n\nKhông suy đoán khi thiếu thông tin.\nKhông bịa đặt nguồn hoặc trích dẫn.\n\nTrả về đúng một JSON object gồm hai trường:\n- verdict\n- explanation\n\nGiải thích ngắn gọn bằng tiếng Việt, tối đa hai câu.\nKhông sử dụng Markdown hoặc code fence.",
+    "user_prompt_prefix": "Đánh giá phát biểu sau:\n",
+    "schema": {
+      "properties": {
+        "verdict": {
+          "enum": [
+            "SUPPORTED",
+            "REFUTED",
+            "NEI"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "explanation"
+      ],
+      "title": "DirectVerificationResult",
+      "type": "object"
+    }
+  },
+  "prompt_sha256": "6a5765d4a6b327f31c560d2ff0d1a35d93395e59aabc816030e97248d51cf933",
+  "model_configuration": {
+    "provider": "qwen",
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "dtype": "bfloat16",
+    "device": "cuda:0",
+    "enable_thinking": false,
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "max_new_tokens": 256
+  },
+  "environment": {
+    "python": "3.13.11",
+    "os": "Linux",
+    "packages": {
+      "datasets": "5.1.0",
+      "pandas": "3.0.6",
+      "numpy": "2.5.5",
+      "rank-bm25": "0.2.2",
+      "scikit-learn": "1.9.1",
+      "pydantic": "2.14.1",
+      "marimo": "0.26.1",
+      "huggingface-hub": "2.2.0",
+      "google-genai": "2.31.0",
+      "torch": "2.11.0",
+      "transformers": "5.20.1",
+      "accelerate": null,
+      "safetensors": "0.8.0"
+    },
+    "gpu": {
+      "probe_status": "ok",
+      "torch_runtime_version": "2.11.0+cu130",
+      "cuda_build_version": "13.0",
+      "cuda_available": true,
+      "cuda_device_count": 1,
+      "default_device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "default_device_bf16_supported": true
+    }
+  },
+  "retrieval_calls": 0,
+  "inference_attempts": 30,
+  "model_load_seconds": 38.723642913999356,
+  "batch_seconds": 39.076946999997745,
+  "stop_reason": null,
+  "metrics": {
+    "planned": 30,
+    "attempted": 30,
+    "not_attempted": 0,
+    "valid_predictions": 29,
+    "inference_failures": 1,
+    "correct_predictions": 13,
+    "valid_output_rate": 0.9666666666666667,
+    "completion_rate": 1.0,
+    "valid_only_accuracy": 0.4482758620689655,
+    "valid_only_macro_f1": 0.4440422322775264,
+    "correct_over_planned": 0.43333333333333335
+  },
+  "confusion_matrix": [
+    [
+      3,
+      1,
+      6
+    ],
+    [
+      1,
+      4,
+      5
+    ],
+    [
+      1,
+      2,
+      6
+    ]
+  ],
+  "usage": {
+    "input_tokens": {
+      "observed_count": 30,
+      "missing_count": 0,
+      "total": 6195,
+      "mean": 206.5
+    },
+    "output_tokens": {
+      "observed_count": 30,
+      "missing_count": 0,
+      "total": 1991,
+      "mean": 66.36666666666666
+    },
+    "thinking_tokens": {
+      "observed_count": 0,
+      "missing_count": 30,
+      "total": null,
+      "mean": null
+    },
+    "total_tokens": {
+      "observed_count": 30,
+      "missing_count": 0,
+      "total": 8186,
+      "mean": 272.8666666666667
+    },
+    "latency_seconds": {
+      "observed_count": 30,
+      "missing_count": 0,
+      "total": 38.944911743001285,
+      "mean": 1.2981637247667095
+    }
+  },
+  "predictions_file": "b1_qwen_predictions_20261213T085335345309Z.jsonl"
+}

@@ -17,11 +17,12 @@ class QwenConfig:
     device: str = "cuda:0"
     enable_thinking: bool = False
     seed: int = 42
+    do_sample: bool = True
     temperature: float = 0.7
     top_p: float = 0.8
     top_k: int = 20
     min_p: float = 0.0
-    max_new_tokens: int = 256
+    max_new_tokens: int = 512
 
 
 class QwenClient(LLMClient):
@@ -83,7 +84,7 @@ class QwenClient(LLMClient):
             text = self._tokenizer.apply_chat_template(
                 [{"role": "system", "content": system_prompt},
                  {"role": "user", "content": user_prompt}],
-                tokenize=False, add_generation_prompt=True, enable_thinking=False,
+                tokenize=False, add_generation_prompt=True, enable_thinking=self.config.enable_thinking,
             )
             inputs = self._tokenizer(text, return_tensors="pt").to(self._model.device)
             result.input_tokens = inputs["input_ids"].shape[-1]
@@ -93,7 +94,7 @@ class QwenClient(LLMClient):
             with self._torch.inference_mode():
                 generated = self._model.generate(
                     **inputs, max_new_tokens=self.config.max_new_tokens,
-                    do_sample=True, temperature=self.config.temperature,
+                    do_sample=self.config.do_sample, temperature=self.config.temperature,
                     top_p=self.config.top_p, top_k=self.config.top_k, min_p=self.config.min_p,
                     pad_token_id=self._tokenizer.eos_token_id,
                 )

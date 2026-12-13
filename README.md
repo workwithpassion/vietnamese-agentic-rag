@@ -177,11 +177,11 @@ was recorded in BF16. These are observed historical versions, not measurements
 from the current Windows environment. New integration reports record installed
 versions again; the default local Pydantic version may differ.
 
-The Qwen standalone notebook and the shared client both pin the historical
-model revision. The standalone notebook retains its original FP16 fallback, so
-check that it reports BF16 before comparing with the historical run. The shared
-client requires BF16. See [experiment versions and reproducibility](docs/experiment_versions.md)
-for the package differences between environments and the run checklist.
+The table above records historical settings. The current smoke notebooks use
+the shared configurations from the repository source. Qwen pins the historical
+model revision, requires BF16, and uses a 512-token limit. Gemini leaves sampling
+to the provider. See [experiment versions and reproducibility](docs/experiment_versions.md)
+for the Phase 1.6.3 settings and how to compare experimental runs.
 
 ### Local setup and API key handling
 

@@ -16,8 +16,23 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from llm import GeminiClient, GeminiConfig, QwenClient, QwenConfig, VerificationResult
+from llm import (
+    DirectVerificationResult,
+    GeminiClient,
+    GeminiConfig,
+    QwenClient,
+    QwenConfig,
+    VerificationResult,
+)
 from scripts import smoke_test_llm as smoke
+from verification.direct_llm import (
+    B1_PROMPT_VERSION,
+    B1_SYSTEM_PROMPT,
+    build_direct_prompt,
+    predict_direct,
+    prompt_fingerprint,
+    prompt_metadata,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -196,7 +211,8 @@ def test_gemini_native_schema_and_normalization():
     config = sdk.calls[0]["config"]
     assert config.response_json_schema == VerificationResult.model_json_schema()
     assert config.response_mime_type == "application/json"
-    assert config.temperature == 1.0 and config.max_output_tokens == 1024
+    assert config.max_output_tokens == 1024
+    assert {"temperature", "top_p", "top_k", "seed"}.isdisjoint(config.model_dump(exclude_unset=True))
     assert config.thinking_config.thinking_level.value.lower() == "minimal"
     assert config.thinking_config.include_thoughts is False
     assert config.tools is None  # No search grounding.
@@ -292,7 +308,7 @@ def test_qwen_completion_only_usage_and_generation_settings():
     assert tokenizer.template_kwargs["enable_thinking"] is False
     torch.manual_seed.assert_called_once_with(42)
     assert torch.cuda.synchronize.call_count == 2
-    for name, value in {"max_new_tokens": 256, "temperature": 0.7,
+    for name, value in {"max_new_tokens": 512, "temperature": 0.7,
                         "top_p": 0.8, "top_k": 20, "min_p": 0.0,
                         "do_sample": True, "pad_token_id": 99}.items():
         assert model.generate_kwargs[name] == value
@@ -337,7 +353,7 @@ def test_qwen_refuses_dtype_fallback(monkeypatch):
 
 def test_qwen_token_limit_and_empty_response():
     client = QwenClient(
-        model=FakeModel([10] * 256), tokenizer=FakeTokenizer(prediction("NEI")),
+        model=FakeModel([10] * 512), tokenizer=FakeTokenizer(prediction("NEI")),
         torch_module=fake_torch(),
     )
     result = client.generate_structured("x", VerificationResult, allowed_evidence_ids={"E1"})
@@ -389,10 +405,57 @@ def test_original_cases_prompts_and_configuration(provider):
     ]
     config = QwenClient().configuration() if provider == "qwen" else GeminiClient().configuration()
     for field, value in historical["generation_config"].items():
-        if field != "provider":
+        if field not in ("provider", "max_new_tokens" if provider == "qwen" else "temperature"):
             assert config[field] == value
     if provider == "qwen":
         assert config["revision"] == historical["model"]["revision"]
+        assert config["dtype"] == "bfloat16" and config["device"] == "cuda:0"
+        assert config["max_new_tokens"] == 512 and config["do_sample"] is True
+    else:
+        assert {"temperature", "top_p", "top_k", "seed"}.isdisjoint(config)
+
+
+@pytest.mark.parametrize("verdict", ["SUPPORTED", "REFUTED", "NEI"])
+def test_direct_valid_only_needs_verdict_and_explanation(verdict):
+    raw = json.dumps({"verdict": verdict, "explanation": "Giải thích."})
+    sdk = FakeSDK([sdk_response(raw)])
+    claim = 'Phát biểu có "dấu ngoặc kép".'
+    result = predict_direct(GeminiClient(client=sdk), claim)
+    assert isinstance(result.parsed, DirectVerificationResult)
+    assert result.parsed.verdict == verdict
+    assert set(result.parsed.model_dump()) == {"verdict", "explanation"}
+    assert sdk.calls[0]["contents"] == build_direct_prompt(claim)
+    assert json.loads(sdk.calls[0]["contents"].split("\n", 1)[1]) == claim
+    config = sdk.calls[0]["config"]
+    assert config.system_instruction == B1_SYSTEM_PROMPT
+    assert config.response_json_schema == DirectVerificationResult.model_json_schema()
+
+
+@pytest.mark.parametrize("response, status", [
+    (sdk_response('{"verdict":"UNKNOWN","explanation":"Kiểm thử."}'), "invalid_output"),
+    (sdk_response('{"verdict":"NEI"}'), "invalid_output"),
+    (sdk_response('{"verdict":"NEI","explanation":"Thiếu "dữ liệu"."}'), "invalid_output"),
+    (sdk_response('{"verdict":"NEI","explanation":"Thiếu dữ liệu."}', finish="MAX_TOKENS"), "incomplete"),
+    (sdk_response(""), "empty_response"),
+    (errors.ClientError(429, {"error": {"message": "quota"}}), "error"),
+])
+def test_direct_invalid_or_failed_response_does_not_become_nei(response, status):
+    result = predict_direct(GeminiClient(client=FakeSDK([response])), "Một phát biểu.")
+    assert result.status == status
+    assert result.parsed is None
+
+
+def test_direct_preserves_validated_prompt_hash():
+    assert B1_PROMPT_VERSION == "b1_zero_shot_v1"
+    expected = "6a5765d4a6b327f31c560d2ff0d1a35d93395e59aabc816030e97248d51cf933"
+    assert prompt_fingerprint() == expected
+    for name in (
+        "gemini/b1_gemini_dev_20261213T073956860076Z.json",
+        "qwen/b1_qwen_dev_20261213T085335345309Z.json",
+    ):
+        report = json.loads((ROOT / "experiments/results/b1" / name).read_text("utf-8"))
+        assert prompt_metadata() == report["prompt"]
+        assert report["prompt_sha256"] == expected
 
 
 def test_shared_smoke_report_and_exclusive_save(workspace_tmp_path):

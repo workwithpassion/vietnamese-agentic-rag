@@ -1,0 +1,1232 @@
+{
+  "report_kind": "historical_b1_gemini_consolidation",
+  "result_status": "preliminary_pilot_only",
+  "generated_at_utc": "2026-12-13T09:59:41.356293+00:00",
+  "dataset_id": "High-Will/ViWikiFC",
+  "dataset_revision": "0089cbaac1a58458893b11c5cc067c4a37843f8c",
+  "dataset_fingerprints": {
+    "dev_inference_inputs": "103697b11a0d7f0bce5c2d1e779662e503e1139f4fc80a8008982e19c5bf3dbe",
+    "dev_gold_records": "960d381283de67d7710028f82e5edc68027f1bc313796656f80e4e9827794c12"
+  },
+  "split": "dev",
+  "sampling": {
+    "strategy": "stratified_sha256",
+    "seed": 42,
+    "samples_per_class": 10,
+    "fingerprint": "b597bd8e864056d61081aa94b43cbb72441d7a829dc2cb0e62c9db3436635586",
+    "record_ids": [
+      "dev:1970",
+      "dev:1253",
+      "dev:2029",
+      "dev:784",
+      "dev:939",
+      "dev:1816",
+      "dev:997",
+      "dev:723",
+      "dev:1105",
+      "dev:537",
+      "dev:925",
+      "dev:1377",
+      "dev:1285",
+      "dev:354",
+      "dev:854",
+      "dev:1715",
+      "dev:156",
+      "dev:200",
+      "dev:1016",
+      "dev:1567",
+      "dev:1886",
+      "dev:532",
+      "dev:1719",
+      "dev:1674",
+      "dev:1494",
+      "dev:239",
+      "dev:1872",
+      "dev:597",
+      "dev:1456",
+      "dev:1671"
+    ]
+  },
+  "prompt": {
+    "version": "b1_zero_shot_v1",
+    "system_prompt": "Bạn là hệ thống kiểm chứng phát biểu tiếng Việt.\n\nHãy đánh giá phát biểu dựa trên kiến thức của bạn.\nKhông sử dụng công cụ tìm kiếm hoặc bằng chứng bên ngoài.\n\nChọn đúng một nhãn:\n\n- SUPPORTED: Có đủ cơ sở để xác định phát biểu đúng.\n- REFUTED: Có đủ cơ sở để xác định phát biểu sai.\n- NEI: Không đủ cơ sở để xác định phát biểu đúng hay sai.\n\nKhông suy đoán khi thiếu thông tin.\nKhông bịa đặt nguồn hoặc trích dẫn.\n\nTrả về đúng một JSON object gồm hai trường:\n- verdict\n- explanation\n\nGiải thích ngắn gọn bằng tiếng Việt, tối đa hai câu.\nKhông sử dụng Markdown hoặc code fence.",
+    "user_prompt_prefix": "Đánh giá phát biểu sau:\n",
+    "schema": {
+      "properties": {
+        "verdict": {
+          "enum": [
+            "SUPPORTED",
+            "REFUTED",
+            "NEI"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "explanation"
+      ],
+      "title": "DirectVerificationResult",
+      "type": "object"
+    }
+  },
+  "prompt_sha256": "6a5765d4a6b327f31c560d2ff0d1a35d93395e59aabc816030e97248d51cf933",
+  "model_configuration": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1.0,
+    "thinking_level": "minimal",
+    "max_output_tokens": 1024,
+    "grounding": false,
+    "timeout_ms": 60000,
+    "max_attempts": 1
+  },
+  "historical_inputs_sha256": {
+    "gemini/b1_gemini_dev_20261213T073956860076Z.json": "d88c7fc8098a46128de97dc11c753e9fbb07bacf3cb47f6c82ad379cf83c42f6",
+    "gemini/b1_gemini_predictions_20261213T073956860076Z.jsonl": "67b7559b1135611baa95fe92a8c034902063e4d397ecd55cc8cd588c82c6222c",
+    "gemini/b1_gemini_resume_recovered.json": "a8cb781dac869ff60e11bc23c3f04250dd1af5f4752ac69753560fcd69b0ff6b"
+  },
+  "sessions": [
+    {
+      "session": "initial",
+      "started_at_utc": "2026-12-13T07:39:45.745536+00:00",
+      "source": {
+        "sha": null,
+        "origin": "unknown",
+        "dirty": null
+      },
+      "environment": {
+        "python": "3.13.11",
+        "os": "Linux",
+        "packages": {
+          "datasets": "5.1.0",
+          "pandas": "3.0.6",
+          "numpy": "2.5.5",
+          "rank-bm25": "0.2.2",
+          "scikit-learn": "1.9.1",
+          "pydantic": "2.14.1",
+          "marimo": "0.26.1",
+          "huggingface-hub": "2.2.0",
+          "google-genai": "2.31.0",
+          "torch": "2.11.0",
+          "transformers": "5.20.1",
+          "accelerate": null,
+          "safetensors": "0.8.0"
+        },
+        "gpu": null
+      },
+      "environment_independently_recorded": true
+    },
+    {
+      "session": "resume",
+      "started_at_utc": "2026-12-13T08:47:49.406673+00:00",
+      "source": null,
+      "environment": {
+        "python": "3.13.11",
+        "os": "Linux",
+        "packages": {
+          "datasets": "5.1.0",
+          "pandas": "3.0.6",
+          "numpy": "2.5.5",
+          "rank-bm25": "0.2.2",
+          "scikit-learn": "1.9.1",
+          "pydantic": "2.14.1",
+          "marimo": "0.26.1",
+          "huggingface-hub": "2.2.0",
+          "google-genai": "2.31.0",
+          "torch": "2.11.0",
+          "transformers": "5.20.1",
+          "accelerate": null,
+          "safetensors": "0.8.0"
+        },
+        "gpu": null
+      },
+      "environment_independently_recorded": false
+    }
+  ],
+  "selection_policy": "first schema-valid prediction per record in initial-then-resume order",
+  "attempts": [
+    {
+      "session": "initial",
+      "attempt_in_session": 1,
+      "prediction": {
+        "record_id": "dev:1970",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Lũy Thầy được xây dựng từ hàng triệu viên đá và hàng ngàn cân vôi với kỹ thuật kiến trúc quân sự kiên cố, trở thành minh chứng cho tay nghề thợ đá xưa và rất khó bị phá vỡ trong lịch sử.\"\n}",
+        "input_tokens": 203,
+        "output_tokens": 72,
+        "thinking_tokens": null,
+        "total_tokens": 275,
+        "latency_seconds": 0.8580364629997348,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Lũy Thầy được xây dựng từ hàng triệu viên đá và hàng ngàn cân vôi với kỹ thuật kiến trúc quân sự kiên cố, trở thành minh chứng cho tay nghề thợ đá xưa và rất khó bị phá vỡ trong lịch sử."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 2,
+      "prediction": {
+        "record_id": "dev:1253",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\"verdict\": \"REFUTED\", \"explanation\": \"Voi Borneo và cầy cọ hose là các loài động vật trên cạn sinh sống trong rừng nhiệt đới, không phải là sinh vật biển.\"}",
+        "input_tokens": 194,
+        "output_tokens": 46,
+        "thinking_tokens": null,
+        "total_tokens": 240,
+        "latency_seconds": 0.8672956279988284,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Voi Borneo và cầy cọ hose là các loài động vật trên cạn sinh sống trong rừng nhiệt đới, không phải là sinh vật biển."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 3,
+      "prediction": {
+        "record_id": "dev:2029",
+        "method": "B1",
+        "predicted_verdict": "NEI",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Không đủ thông tin để xác định mục đích lao động ngắn hạn tại Singapore của tất cả những người muốn kiếm tiền.\"\n}",
+        "input_tokens": 186,
+        "output_tokens": 43,
+        "thinking_tokens": null,
+        "total_tokens": 229,
+        "latency_seconds": 0.8299640670011286,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "NEI",
+          "explanation": "Không đủ thông tin để xác định mục đích lao động ngắn hạn tại Singapore của tất cả những người muốn kiếm tiền."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 4,
+      "prediction": {
+        "record_id": "dev:784",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Việt Nam nằm ở cực Đông bán đảo Đông Dương, khu vực Đông Nam Á, giáp Trung Quốc, Lào, Campuchia, Biển Đông và vịnh Thái Lan.\"\n}",
+        "input_tokens": 209,
+        "output_tokens": 57,
+        "thinking_tokens": null,
+        "total_tokens": 266,
+        "latency_seconds": 0.6692927660005807,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Việt Nam nằm ở cực Đông bán đảo Đông Dương, khu vực Đông Nam Á, giáp Trung Quốc, Lào, Campuchia, Biển Đông và vịnh Thái Lan."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 5,
+      "prediction": {
+        "record_id": "dev:939",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Bà Triệu khởi nghĩa vào thế kỷ 3 (năm 248), trong khi nhà Tiền Lý do Lý Nam Đế thành lập tồn tại ở thế kỷ 6, do đó Lý Nam Đế không thể sống cùng thời để sắc phong cho Bà Triệu.\"\n}",
+        "input_tokens": 221,
+        "output_tokens": 77,
+        "thinking_tokens": null,
+        "total_tokens": 298,
+        "latency_seconds": 0.9721416970023711,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Bà Triệu khởi nghĩa vào thế kỷ 3 (năm 248), trong khi nhà Tiền Lý do Lý Nam Đế thành lập tồn tại ở thế kỷ 6, do đó Lý Nam Đế không thể sống cùng thời để sắc phong cho Bà Triệu."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 6,
+      "prediction": {
+        "record_id": "dev:1816",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Cuộc nổi dậy của người Ả Rập ở Palestine (1936-1939) có nguyên nhân cốt lõi là sự phản đối làn sóng nhập cư ồ ạt của người Do Thái và việc mua đất.\"\n}",
+        "input_tokens": 195,
+        "output_tokens": 70,
+        "thinking_tokens": null,
+        "total_tokens": 265,
+        "latency_seconds": 0.7197925190012029,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Cuộc nổi dậy của người Ả Rập ở Palestine (1936-1939) có nguyên nhân cốt lõi là sự phản đối làn sóng nhập cư ồ ạt của người Do Thái và việc mua đất."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 7,
+      "prediction": {
+        "record_id": "dev:997",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Nga và Trung Quốc có lịch sử hợp tác lâu dài và mạnh mẽ trong lĩnh vực mua bán vũ khí quân sự, không hề có việc Nga ngay lập tức từ chối.\"\n}",
+        "input_tokens": 187,
+        "output_tokens": 57,
+        "thinking_tokens": null,
+        "total_tokens": 244,
+        "latency_seconds": 0.5468162780016428,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Nga và Trung Quốc có lịch sử hợp tác lâu dài và mạnh mẽ trong lĩnh vực mua bán vũ khí quân sự, không hề có việc Nga ngay lập tức từ chối."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 8,
+      "prediction": {
+        "record_id": "dev:723",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Theo Luật Lâm nghiệp Việt Nam, rừng được phân thành ba loại chính gồm rừng đặc dụng, rừng phòng hộ và rừng sản xuất.\"\n}",
+        "input_tokens": 177,
+        "output_tokens": 46,
+        "thinking_tokens": null,
+        "total_tokens": 223,
+        "latency_seconds": 0.7161245089992008,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Theo Luật Lâm nghiệp Việt Nam, rừng được phân thành ba loại chính gồm rừng đặc dụng, rừng phòng hộ và rừng sản xuất."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 9,
+      "prediction": {
+        "record_id": "dev:1105",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Nhiều hiện tượng và bài toán trong vật lý cổ điển đã được giải quyết thành công bởi chính các định luật của vật lý cổ điển mà không cần đến cơ học lượng tử.\"\n}",
+        "input_tokens": 187,
+        "output_tokens": 58,
+        "thinking_tokens": null,
+        "total_tokens": 245,
+        "latency_seconds": 0.6245804589998443,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Nhiều hiện tượng và bài toán trong vật lý cổ điển đã được giải quyết thành công bởi chính các định luật của vật lý cổ điển mà không cần đến cơ học lượng tử."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 10,
+      "prediction": {
+        "record_id": "dev:537",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Cả Malaysia và Indonesia đều đã áp lệnh cấm xuất khẩu cát, trong đó Singapore là một trong những quốc gia nhập khẩu chính.\"\n}",
+        "input_tokens": 180,
+        "output_tokens": 48,
+        "thinking_tokens": null,
+        "total_tokens": 228,
+        "latency_seconds": 0.7985472189975553,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Cả Malaysia và Indonesia đều đã áp lệnh cấm xuất khẩu cát, trong đó Singapore là một trong những quốc gia nhập khẩu chính."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 11,
+      "prediction": {
+        "record_id": "dev:925",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Phát biểu này mô tả đúng bản chất của giai cấp tư sản trong quan hệ sản xuất tư bản chủ nghĩa, khi họ sở hữu tư liệu sản xuất nhưng bóc lột sức lao động của người làm thuê.\"\n}",
+        "input_tokens": 189,
+        "output_tokens": 64,
+        "thinking_tokens": null,
+        "total_tokens": 253,
+        "latency_seconds": 0.7027876239990292,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Phát biểu này mô tả đúng bản chất của giai cấp tư sản trong quan hệ sản xuất tư bản chủ nghĩa, khi họ sở hữu tư liệu sản xuất nhưng bóc lột sức lao động của người làm thuê."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 12,
+      "prediction": {
+        "record_id": "dev:1377",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Danh lam thắng cảnh là nguồn tài nguyên du lịch quan trọng, đóng góp lớn vào việc thu hút du khách và thúc đẩy kinh tế du lịch tại Nghệ An.\"\n}",
+        "input_tokens": 189,
+        "output_tokens": 53,
+        "thinking_tokens": null,
+        "total_tokens": 242,
+        "latency_seconds": 0.7655827770031465,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Danh lam thắng cảnh là nguồn tài nguyên du lịch quan trọng, đóng góp lớn vào việc thu hút du khách và thúc đẩy kinh tế du lịch tại Nghệ An."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 13,
+      "prediction": {
+        "record_id": "dev:1285",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Trong lịch sử phong kiến, bá quan văn võ thường được triều đình và vua cho phép tấu trình, thảo luận về các vấn đề trọng đại của quốc gia.\"\n}",
+        "input_tokens": 188,
+        "output_tokens": 54,
+        "thinking_tokens": null,
+        "total_tokens": 242,
+        "latency_seconds": 0.7082472430010966,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Trong lịch sử phong kiến, bá quan văn võ thường được triều đình và vua cho phép tấu trình, thảo luận về các vấn đề trọng đại của quốc gia."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 14,
+      "prediction": {
+        "record_id": "dev:354",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Tổng dân số của nước Cộng hòa Nhân dân Trung Hoa đạt khoảng 1,4 tỉ người, chứ không phải riêng số lượng người Hán.\"\n}",
+        "input_tokens": 189,
+        "output_tokens": 50,
+        "thinking_tokens": null,
+        "total_tokens": 239,
+        "latency_seconds": 0.5750913800002309,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Tổng dân số của nước Cộng hòa Nhân dân Trung Hoa đạt khoảng 1,4 tỉ người, chứ không phải riêng số lượng người Hán."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 15,
+      "prediction": {
+        "record_id": "dev:854",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Borneo không phải là một quốc gia độc lập vào năm 2001 mà là một hòn đảo được chia sẻ bởi ba quốc gia là Indonesia, Malaysia và Brunei.\"\n}",
+        "input_tokens": 212,
+        "output_tokens": 57,
+        "thinking_tokens": null,
+        "total_tokens": 269,
+        "latency_seconds": 0.6061121499988076,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Borneo không phải là một quốc gia độc lập vào năm 2001 mà là một hòn đảo được chia sẻ bởi ba quốc gia là Indonesia, Malaysia và Brunei."
+        }
+      }
+    },
+    {
+      "session": "initial",
+      "attempt_in_session": 16,
+      "prediction": {
+        "record_id": "dev:1715",
+        "method": "B1",
+        "predicted_verdict": null,
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "error",
+        "actual_model": null,
+        "model_revision": null,
+        "raw_response": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "thinking_tokens": null,
+        "total_tokens": null,
+        "latency_seconds": 0.07297274200027459,
+        "finish_reason": null,
+        "error_type": "RateLimitError",
+        "error_code": 429,
+        "parsed": null
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 1,
+      "prediction": {
+        "record_id": "dev:1715",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Tuyến sông đóng vai trò quan trọng và thiết yếu trong việc giao thông, vận chuyển hành khách cũng như hàng hóa tại tỉnh Quảng Nam.\"\n}",
+        "input_tokens": 191,
+        "output_tokens": 48,
+        "thinking_tokens": null,
+        "total_tokens": 239,
+        "latency_seconds": 0.7506090740025684,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Tuyến sông đóng vai trò quan trọng và thiết yếu trong việc giao thông, vận chuyển hành khách cũng như hàng hóa tại tỉnh Quảng Nam."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 2,
+      "prediction": {
+        "record_id": "dev:156",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Cộng đồng Peranakan (Baba-Nyonya) định cư lâu đời tại Đông Nam Á, đặc biệt là Singapore và Malaysia, có lòng trung thành sâu sắc với nơi họ sinh sống chứ không phải tuyệt đối khước từ Singapore.\"\n}",
+        "input_tokens": 185,
+        "output_tokens": 70,
+        "thinking_tokens": null,
+        "total_tokens": 255,
+        "latency_seconds": 0.9296569319994887,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Cộng đồng Peranakan (Baba-Nyonya) định cư lâu đời tại Đông Nam Á, đặc biệt là Singapore và Malaysia, có lòng trung thành sâu sắc với nơi họ sinh sống chứ không phải tuyệt đối khước từ Singapore."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 3,
+      "prediction": {
+        "record_id": "dev:200",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Hình ảnh của Kim Nhật Thành và Kim Chính Nhật hiện diện khắp nơi tại Bắc Triều Tiên, và các địa điểm họ từng đến thường được đánh dấu bằng các biển tưởng niệm hoặc bia đá ghi lại ngày tháng.\"\n}",
+        "input_tokens": 219,
+        "output_tokens": 64,
+        "thinking_tokens": null,
+        "total_tokens": 283,
+        "latency_seconds": 0.8735477189984522,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Hình ảnh của Kim Nhật Thành và Kim Chính Nhật hiện diện khắp nơi tại Bắc Triều Tiên, và các địa điểm họ từng đến thường được đánh dấu bằng các biển tưởng niệm hoặc bia đá ghi lại ngày tháng."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 4,
+      "prediction": {
+        "record_id": "dev:1016",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Quỹ đạo Mặt Trăng nghiêng khoảng 5 độ so với hoàng đạo, tạo ra hai giao điểm là giao điểm thăng (La Hầu) và giao điểm giáng (Kế Đô) đúng như mô tả.\"\n}",
+        "input_tokens": 257,
+        "output_tokens": 67,
+        "thinking_tokens": null,
+        "total_tokens": 324,
+        "latency_seconds": 0.7612028779985849,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Quỹ đạo Mặt Trăng nghiêng khoảng 5 độ so với hoàng đạo, tạo ra hai giao điểm là giao điểm thăng (La Hầu) và giao điểm giáng (Kế Đô) đúng như mô tả."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 5,
+      "prediction": {
+        "record_id": "dev:1567",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\"verdict\": \"SUPPORTED\", \"explanation\": \"Theo nguyên tắc phân phối trong kinh tế học và xã hội học, sức lao động của người công nhân khi bỏ ra thường nhận lại một thành quả nhất định như tiền lương hoặc thu nhập tương ứng.\"}",
+        "input_tokens": 184,
+        "output_tokens": 54,
+        "thinking_tokens": null,
+        "total_tokens": 238,
+        "latency_seconds": 0.9915672829993127,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Theo nguyên tắc phân phối trong kinh tế học và xã hội học, sức lao động của người công nhân khi bỏ ra thường nhận lại một thành quả nhất định như tiền lương hoặc thu nhập tương ứng."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 6,
+      "prediction": {
+        "record_id": "dev:1886",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Singapore nổi tiếng với nền kinh tế tự do nhưng cũng là một trong những trung tâm sáng tạo và đổi mới hàng đầu khu vực.\"\n}",
+        "input_tokens": 183,
+        "output_tokens": 48,
+        "thinking_tokens": null,
+        "total_tokens": 231,
+        "latency_seconds": 0.6194852180015005,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Singapore nổi tiếng với nền kinh tế tự do nhưng cũng là một trong những trung tâm sáng tạo và đổi mới hàng đầu khu vực."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 7,
+      "prediction": {
+        "record_id": "dev:532",
+        "method": "B1",
+        "predicted_verdict": "NEI",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Không đủ thông tin rõ ràng về mối liên hệ giữa cấu tạo địa chất và khái niệm đảo đất liền để đưa ra kết luận chính xác.\"\n}",
+        "input_tokens": 183,
+        "output_tokens": 48,
+        "thinking_tokens": null,
+        "total_tokens": 231,
+        "latency_seconds": 0.7137584789998073,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "NEI",
+          "explanation": "Không đủ thông tin rõ ràng về mối liên hệ giữa cấu tạo địa chất và khái niệm đảo đất liền để đưa ra kết luận chính xác."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 8,
+      "prediction": {
+        "record_id": "dev:1719",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\"verdict\": \"REFUTED\", \"explanation\": \"Cựu Thủ tướng Singapore Ngô Tác Đống thường ví đất nước là một con cá nhỏ, nhưng ông nhấn mạnh rằng vì là cá nhỏ nên Singapore phải bơi cùng đàn cá lớn để sinh tồn.\"}",
+        "input_tokens": 201,
+        "output_tokens": 58,
+        "thinking_tokens": null,
+        "total_tokens": 259,
+        "latency_seconds": 0.6565514130015799,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Cựu Thủ tướng Singapore Ngô Tác Đống thường ví đất nước là một con cá nhỏ, nhưng ông nhấn mạnh rằng vì là cá nhỏ nên Singapore phải bơi cùng đàn cá lớn để sinh tồn."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 9,
+      "prediction": {
+        "record_id": "dev:1674",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Theo các thống kê tội phạm toàn cầu, một số quốc gia phát triển có tỷ lệ tội phạm (như trộm cắp, lừa đảo hoặc tội phạm bạo lực) tính trên đầu người cao hơn so với Việt Nam.\"\n}",
+        "input_tokens": 185,
+        "output_tokens": 68,
+        "thinking_tokens": null,
+        "total_tokens": 253,
+        "latency_seconds": 0.7284891070012236,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Theo các thống kê tội phạm toàn cầu, một số quốc gia phát triển có tỷ lệ tội phạm (như trộm cắp, lừa đảo hoặc tội phạm bạo lực) tính trên đầu người cao hơn so với Việt Nam."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 10,
+      "prediction": {
+        "record_id": "dev:1494",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"REFUTED\",\n  \"explanation\": \"Khu kinh tế mở Chu Lai thuộc địa bàn tỉnh Quảng Nam chứ không phải tỉnh Thừa Thiên Huế.\"\n}",
+        "input_tokens": 196,
+        "output_tokens": 42,
+        "thinking_tokens": null,
+        "total_tokens": 238,
+        "latency_seconds": 0.6495968620001804,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Khu kinh tế mở Chu Lai thuộc địa bàn tỉnh Quảng Nam chứ không phải tỉnh Thừa Thiên Huế."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 11,
+      "prediction": {
+        "record_id": "dev:239",
+        "method": "B1",
+        "predicted_verdict": "NEI",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Không đủ thông tin và cơ sở lý luận logic để khẳng định phát biểu này là đúng hay sai trong mọi hệ thống tri thức.\"\n}",
+        "input_tokens": 185,
+        "output_tokens": 46,
+        "thinking_tokens": null,
+        "total_tokens": 231,
+        "latency_seconds": 0.7185962490002566,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "NEI",
+          "explanation": "Không đủ thông tin và cơ sở lý luận logic để khẳng định phát biểu này là đúng hay sai trong mọi hệ thống tri thức."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 12,
+      "prediction": {
+        "record_id": "dev:1872",
+        "method": "B1",
+        "predicted_verdict": "NEI",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Phát biểu quá chung chung và không chỉ định rõ \\\"đất nước này\\\" là quốc gia nào để có đủ cơ sở kiểm chứng.\"\n}",
+        "input_tokens": 185,
+        "output_tokens": 48,
+        "thinking_tokens": null,
+        "total_tokens": 233,
+        "latency_seconds": 0.5732976119979867,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "NEI",
+          "explanation": "Phát biểu quá chung chung và không chỉ định rõ \"đất nước này\" là quốc gia nào để có đủ cơ sở kiểm chứng."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 13,
+      "prediction": {
+        "record_id": "dev:597",
+        "method": "B1",
+        "predicted_verdict": "REFUTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\"verdict\": \"REFUTED\", \"explanation\": \"Singapore có hệ thống y tế hiệu quả cao nhưng chi phí y tế tại đây thường được đánh giá là khá cao chứ không hề thấp so với nhiều quốc gia phát triển khác.\"}",
+        "input_tokens": 199,
+        "output_tokens": 50,
+        "thinking_tokens": null,
+        "total_tokens": 249,
+        "latency_seconds": 0.6791706219992193,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "REFUTED",
+          "explanation": "Singapore có hệ thống y tế hiệu quả cao nhưng chi phí y tế tại đây thường được đánh giá là khá cao chứ không hề thấp so với nhiều quốc gia phát triển khác."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 14,
+      "prediction": {
+        "record_id": "dev:1456",
+        "method": "B1",
+        "predicted_verdict": "SUPPORTED",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"SUPPORTED\",\n  \"explanation\": \"Lõi băng và lõi trầm tích đại dương là những công cụ chính để nghiên cứu khí hậu cổ đại và băng giá trong hàng triệu năm, nhưng việc kết hợp với các dữ liệu địa chất khác là cần thiết để có cái nhìn toàn diện.\"\n}",
+        "input_tokens": 215,
+        "output_tokens": 70,
+        "thinking_tokens": null,
+        "total_tokens": 285,
+        "latency_seconds": 0.7972478560004674,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "SUPPORTED",
+          "explanation": "Lõi băng và lõi trầm tích đại dương là những công cụ chính để nghiên cứu khí hậu cổ đại và băng giá trong hàng triệu năm, nhưng việc kết hợp với các dữ liệu địa chất khác là cần thiết để có cái nhìn toàn diện."
+        }
+      }
+    },
+    {
+      "session": "resume",
+      "attempt_in_session": 15,
+      "prediction": {
+        "record_id": "dev:1671",
+        "method": "B1",
+        "predicted_verdict": "NEI",
+        "provider": "gemini",
+        "requested_model": "gemini-3.5-flash-lite",
+        "status": "ok",
+        "actual_model": "gemini-3.5-flash-lite",
+        "model_revision": null,
+        "raw_response": "{\n  \"verdict\": \"NEI\",\n  \"explanation\": \"Không đủ thông tin để xác thực chính xác con số 25 triệu người và khoảng thời gian 18 tháng trong các tài liệu lịch sử chuẩn mực.\"\n}",
+        "input_tokens": 194,
+        "output_tokens": 52,
+        "thinking_tokens": null,
+        "total_tokens": 246,
+        "latency_seconds": 0.6691053700014891,
+        "finish_reason": "STOP",
+        "error_type": null,
+        "error_code": null,
+        "parsed": {
+          "verdict": "NEI",
+          "explanation": "Không đủ thông tin để xác thực chính xác con số 25 triệu người và khoảng thời gian 18 tháng trong các tài liệu lịch sử chuẩn mực."
+        }
+      }
+    }
+  ],
+  "evaluation": [
+    {
+      "record_id": "dev:1970",
+      "gold_verdict": "NEI",
+      "session": "initial",
+      "attempt_in_session": 1,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1253",
+      "gold_verdict": "REFUTED",
+      "session": "initial",
+      "attempt_in_session": 2,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:2029",
+      "gold_verdict": "SUPPORTED",
+      "session": "initial",
+      "attempt_in_session": 3,
+      "predicted_verdict": "NEI"
+    },
+    {
+      "record_id": "dev:784",
+      "gold_verdict": "SUPPORTED",
+      "session": "initial",
+      "attempt_in_session": 4,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:939",
+      "gold_verdict": "NEI",
+      "session": "initial",
+      "attempt_in_session": 5,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:1816",
+      "gold_verdict": "REFUTED",
+      "session": "initial",
+      "attempt_in_session": 6,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:997",
+      "gold_verdict": "REFUTED",
+      "session": "initial",
+      "attempt_in_session": 7,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:723",
+      "gold_verdict": "REFUTED",
+      "session": "initial",
+      "attempt_in_session": 8,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1105",
+      "gold_verdict": "NEI",
+      "session": "initial",
+      "attempt_in_session": 9,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:537",
+      "gold_verdict": "NEI",
+      "session": "initial",
+      "attempt_in_session": 10,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:925",
+      "gold_verdict": "SUPPORTED",
+      "session": "initial",
+      "attempt_in_session": 11,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1377",
+      "gold_verdict": "SUPPORTED",
+      "session": "initial",
+      "attempt_in_session": 12,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1285",
+      "gold_verdict": "SUPPORTED",
+      "session": "initial",
+      "attempt_in_session": 13,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:354",
+      "gold_verdict": "REFUTED",
+      "session": "initial",
+      "attempt_in_session": 14,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:854",
+      "gold_verdict": "NEI",
+      "session": "initial",
+      "attempt_in_session": 15,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:1715",
+      "gold_verdict": "SUPPORTED",
+      "session": "resume",
+      "attempt_in_session": 1,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:156",
+      "gold_verdict": "REFUTED",
+      "session": "resume",
+      "attempt_in_session": 2,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:200",
+      "gold_verdict": "NEI",
+      "session": "resume",
+      "attempt_in_session": 3,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1016",
+      "gold_verdict": "NEI",
+      "session": "resume",
+      "attempt_in_session": 4,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1567",
+      "gold_verdict": "REFUTED",
+      "session": "resume",
+      "attempt_in_session": 5,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1886",
+      "gold_verdict": "REFUTED",
+      "session": "resume",
+      "attempt_in_session": 6,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:532",
+      "gold_verdict": "NEI",
+      "session": "resume",
+      "attempt_in_session": 7,
+      "predicted_verdict": "NEI"
+    },
+    {
+      "record_id": "dev:1719",
+      "gold_verdict": "REFUTED",
+      "session": "resume",
+      "attempt_in_session": 8,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:1674",
+      "gold_verdict": "SUPPORTED",
+      "session": "resume",
+      "attempt_in_session": 9,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1494",
+      "gold_verdict": "REFUTED",
+      "session": "resume",
+      "attempt_in_session": 10,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:239",
+      "gold_verdict": "NEI",
+      "session": "resume",
+      "attempt_in_session": 11,
+      "predicted_verdict": "NEI"
+    },
+    {
+      "record_id": "dev:1872",
+      "gold_verdict": "NEI",
+      "session": "resume",
+      "attempt_in_session": 12,
+      "predicted_verdict": "NEI"
+    },
+    {
+      "record_id": "dev:597",
+      "gold_verdict": "SUPPORTED",
+      "session": "resume",
+      "attempt_in_session": 13,
+      "predicted_verdict": "REFUTED"
+    },
+    {
+      "record_id": "dev:1456",
+      "gold_verdict": "SUPPORTED",
+      "session": "resume",
+      "attempt_in_session": 14,
+      "predicted_verdict": "SUPPORTED"
+    },
+    {
+      "record_id": "dev:1671",
+      "gold_verdict": "SUPPORTED",
+      "session": "resume",
+      "attempt_in_session": 15,
+      "predicted_verdict": "NEI"
+    }
+  ],
+  "metrics": {
+    "planned": 30,
+    "inference_attempts": 31,
+    "valid_predictions": 30,
+    "http_429_attempts": 1,
+    "correct_predictions": 18,
+    "accuracy": 0.6,
+    "macro_f1": 0.5786561264822135,
+    "labels": [
+      "SUPPORTED",
+      "REFUTED",
+      "NEI"
+    ],
+    "confusion_matrix": [
+      [
+        7,
+        1,
+        2
+      ],
+      [
+        2,
+        8,
+        0
+      ],
+      [
+        4,
+        3,
+        3
+      ]
+    ]
+  }
+}

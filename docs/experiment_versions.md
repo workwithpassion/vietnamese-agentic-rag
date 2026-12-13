@@ -8,9 +8,8 @@ the saved Molab runs.
 
 - `00_llm_inference.py` loads both the Qwen tokenizer and model from revision
   `b968826d9c46dd6066d109eabc6255188de91218`, the same pin used by the shared client.
-  The verified model is `Qwen/Qwen3-8B`. Generation settings are unchanged.
-  The standalone notebook retains its FP16 fallback, so verify BF16 before
-  comparing a new run with the historical Qwen run.
+  The verified model is `Qwen/Qwen3-8B`. See Phase 1.6.3 below for the current
+  generation settings and BF16 requirement.
 - `00_shared_integration_check.py` accepts an uploaded repository path and a
   snapshot SHA. Select a provider and press the run button to start inference.
   Downloads include a UTC timestamp. The notebook declares the common and
@@ -187,3 +186,73 @@ report records `null` for that package.
 Python `3.13.11`, NumPy `2.5.5`, rank-bm25 `0.2.2`, and Marimo `0.26.1`
 match. Both reports record `null` for Accelerate. The comparison establishes
 agreement for the measured BM25 outputs within the tolerances above.
+
+## Phase 1.6.3 B1 direct verification and backbone configuration
+
+B1 evaluates a claim without retrieval or external evidence. The shared
+`DirectVerificationResult` has `verdict` and `explanation`. Evidence-based
+verification continues to validate evidence IDs through `VerificationResult`.
+The frozen pilot uses official dev at ViWikiFC revision
+`0089cbaac1a58458893b11c5cc067c4a37843f8c`. It selects 10 claims per gold label
+using the existing stratified SHA256 sampling with seed 42. The request only
+contains the claim and the versioned prompt.
+
+| Frozen artifact | Value |
+| --- | --- |
+| Pilot SHA256 | `b597bd8e864056d61081aa94b43cbb72441d7a829dc2cb0e62c9db3436635586` |
+| Prompt version | `b1_zero_shot_v1` |
+| Prompt SHA256 | `6a5765d4a6b327f31c560d2ff0d1a35d93395e59aabc816030e97248d51cf933` |
+
+| Backbone | Historical pilot | Current development |
+| --- | --- | --- |
+| Gemini `gemini-3.5-flash-lite` | Sent `temperature=1.0`. No local top-p, top-k or seed. | Omits temperature, top-p and top-k. Sampling is managed by the provider. |
+| Qwen `Qwen/Qwen3-8B` | `max_new_tokens=256` | `max_new_tokens=512` |
+
+Gemini keeps thinking `minimal`, an output limit of 1024, native JSON Schema,
+grounding disabled, timeout 60000 ms, one attempt, and `google-genai==2.31.0`
+on the same Gemini Developer API endpoint. Google documents that the three
+retired sampling parameters are ignored for this model.
+[Official Gemini API changes](https://aistudio.google.com/docs/whats-new-gemini-3.6#api-changes-and-parameter-updates)
+
+Qwen keeps revision `b968826d9c46dd6066d109eabc6255188de91218`, BF16 on
+`cuda:0`, thinking disabled, seed 42, sampling enabled, temperature 0.7,
+top-p 0.8, top-k 20 and min-p 0.0. The longer limit gives future structured
+tasks more room. It has no demonstrated accuracy benefit. The reported
+historical failure at `dev:532` was an unescaped quotation mark rather than
+token truncation. Outputs are still validated without automatic repair,
+constrained decoding or retries. [Official Qwen3-8B model card](https://huggingface.co/Qwen/Qwen3-8B)
+
+The shared client configuration classes define the development defaults.
+The standalone smoke notebooks also read those defaults from the repo source.
+The Qwen smoke notebook requires BF16, matching the shared client and the
+historical pilot runtime. Future equivalent verification calls should use the
+same configuration for B1 → B2 → B3 → B4 → M1 within each backbone. Gemini
+and Qwen are independent experimental backbones. Define any task-specific
+generation limits before formal evaluation. Record the dataset, prompt, model,
+runtime, split, and handling of missing or failed predictions with every run.
+
+The restored prompt payload matches both recovered historical reports. For
+Gemini, the recovered initial report and predictions were joined with the
+resume report after checking the pilot IDs and fingerprints, the prompt hash,
+and the complete historical model configuration. The
+[offline consolidation](../experiments/results/b1/gemini/b1_gemini_consolidated_historical.json)
+retains all 31 attempts across two sessions, including HTTP 429 at `dev:1715`.
+Selecting the first valid prediction per record yields 30 predictions and
+18 correct against the regenerated pinned pilot gold. Preliminary pilot
+accuracy is 0.60 and macro-F1 is 0.5786561264822135. The historical Qwen run
+retains all 30 attempts, including invalid JSON at `dev:532`. Rescoring
+verified 29 valid and 13 correct predictions.
+
+These are preliminary pipeline checks. Historical source SHA remains unknown
+and the recovered Gemini resume report carries forward its initial
+environment metadata. Development settings do not enter either historical
+score. The recovered files and their checksums are listed in
+[RECOVERY_NOTES.md](../RECOVERY_NOTES.md).
+
+The updated notebook has separate explicit buttons for the B1 pilot and the
+Gemini continuation. Opening it prepares and verifies the data without calling
+either model. Each new initial or resume session captures its own source and
+runtime metadata. Further resume clicks in the same kernel skip records with
+a valid verdict in any previous session of that pilot run. Download each
+session's report before resetting the kernel. The new settings were checked offline
+against request construction and do not yet have live pilot measurements.

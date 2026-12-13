@@ -3,9 +3,9 @@
 from .base import InferenceResult, LLMClient
 from .gemini_client import GeminiClient, GeminiConfig
 from .qwen_client import QwenClient, QwenConfig
-from .schemas import VerificationResult
+from .schemas import DirectVerificationResult, VerificationResult
 
 __all__ = [
-    "GeminiClient", "GeminiConfig", "InferenceResult", "LLMClient",
+    "DirectVerificationResult", "GeminiClient", "GeminiConfig", "InferenceResult", "LLMClient",
     "QwenClient", "QwenConfig", "VerificationResult",
 ]

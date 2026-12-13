@@ -70,36 +70,30 @@ def _(gos, gplatform, gversion):
 
 
 @app.cell
-def _():
-    GEMINI_MODEL_ID = "gemini-3.5-flash-lite"
+def _(gos, gmo):
+    from dataclasses import asdict as _asdict
 
-    GEMINI_TEMPERATURE = 1.0
-    GEMINI_MAX_OUTPUT_TOKENS = 1024
-    GEMINI_THINKING_LEVEL = "minimal"
+    _os = gos
+    import sys as _sys
+    from pathlib import Path as _Path
 
-    gemini_config = {
-        "provider": "google",
-        "model": GEMINI_MODEL_ID,
-        "temperature": GEMINI_TEMPERATURE,
-        "max_output_tokens": GEMINI_MAX_OUTPUT_TOKENS,
-        "thinking_level": GEMINI_THINKING_LEVEL,
-        "grounding": False,
-        "timeout_ms": 60000,
-        "max_attempts": 1,
-    }
-
-    gemini_config
-    return (
-        GEMINI_MAX_OUTPUT_TOKENS,
-        GEMINI_MODEL_ID,
-        GEMINI_TEMPERATURE,
-        GEMINI_THINKING_LEVEL,
-        gemini_config,
+    _start = _Path(_os.environ.get("VIWIKIFC_REPO_ROOT", _Path.cwd())).resolve()
+    _root = next(
+        (path for path in (_start, *_start.parents) if (path / "src/llm/__init__.py").is_file()),
+        None,
     )
+    if _root is None:
+        raise FileNotFoundError("Upload src/llm and set VIWIKIFC_REPO_ROOT to the repository root.")
+    _sys.path.insert(0, str(_root / "src"))
+    from llm import GeminiConfig
+
+    gemini_config = {"provider": "google", **_asdict(GeminiConfig())}
+    gmo.ui.table([gemini_config])
+    return (gemini_config,)
 
 
 @app.cell
-def _(genai, gmo, gos, gtypes):
+def _(gemini_config, genai, gmo, gos, gtypes):
     gmo.stop(
         not gos.getenv("GEMINI_API_KEY"),
         gmo.md("Missing GEMINI_API_KEY")
@@ -109,9 +103,9 @@ def _(genai, gmo, gos, gtypes):
         api_key=gos.environ["GEMINI_API_KEY"],
         vertexai=False,
         http_options=gtypes.HttpOptions(
-            timeout=60000,
+            timeout=gemini_config["timeout_ms"],
             retry_options=gtypes.HttpRetryOptions(
-                attempts=1
+                attempts=gemini_config["max_attempts"]
             ),
         ),
     )
@@ -122,10 +116,7 @@ def _(genai, gmo, gos, gtypes):
 
 @app.cell
 def _(
-    GEMINI_MAX_OUTPUT_TOKENS,
-    GEMINI_MODEL_ID,
-    GEMINI_TEMPERATURE,
-    GEMINI_THINKING_LEVEL,
+    gemini_config,
     gemini_client,
     gerrors,
     gtime,
@@ -138,10 +129,9 @@ def _(
     ):
         config = {
             "system_instruction": system_prompt,
-            "temperature": GEMINI_TEMPERATURE,
-            "max_output_tokens": GEMINI_MAX_OUTPUT_TOKENS,
+            "max_output_tokens": gemini_config["max_output_tokens"],
             "thinking_config": gtypes.ThinkingConfig(
-                thinking_level=GEMINI_THINKING_LEVEL,
+                thinking_level=gemini_config["thinking_level"],
                 include_thoughts=False,
             ),
         }
@@ -158,7 +148,7 @@ def _(
 
         try:
             response = gemini_client.models.generate_content(
-                model=GEMINI_MODEL_ID,
+                model=gemini_config["model"],
                 contents=user_prompt,
                 config=gtypes.GenerateContentConfig(
                     **config
@@ -194,7 +184,7 @@ def _(
             return {
                 "status": "ok",
                 "response": response.text or "",
-                "requested_model": GEMINI_MODEL_ID,
+                "requested_model": gemini_config["model"],
                 "actual_model": getattr(
                     response, "model_version", None
                 ),
@@ -556,7 +546,7 @@ def _(
 
         gmo.download(
             data=gemini_report_json.encode("utf-8"),
-            filename="gemini_smoke_test.json",
+            filename="gemini_development_smoke_" + GDatetime.now(GTimezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json",
             mimetype="application/json",
             label="Download Gemini Smoke Test Report",
         ),

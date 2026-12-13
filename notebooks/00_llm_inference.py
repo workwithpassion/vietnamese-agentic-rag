@@ -127,20 +127,23 @@ def _(accelerate, huggingface_hub, pydantic, safetensors, torch, transformers):
 
 
 @app.cell
-def _(cuda_available, torch):
-    MODEL_ID = "Qwen/Qwen3-8B"
-    MODEL_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
+def _():
+    import os as _os
+    import sys as _sys
+    from pathlib import Path as _Path
 
-    MODEL_DTYPE = (
-        torch.bfloat16
-        if cuda_available and torch.cuda.is_bf16_supported()
-        else torch.float16
+    _start = _Path(_os.environ.get("VIWIKIFC_REPO_ROOT", _Path.cwd())).resolve()
+    _root = next(
+        (path for path in (_start, *_start.parents) if (path / "src/llm/__init__.py").is_file()),
+        None,
     )
+    if _root is None:
+        raise FileNotFoundError("Upload src/llm and set VIWIKIFC_REPO_ROOT to the repository root.")
+    _sys.path.insert(0, str(_root / "src"))
+    from llm import QwenConfig
 
-    MAX_NEW_TOKENS = 256
-    ENABLE_THINKING = False
-    SEED = 42
-    return ENABLE_THINKING, MAX_NEW_TOKENS, MODEL_DTYPE, MODEL_ID, MODEL_REVISION, SEED
+    qwen_config = QwenConfig()
+    return (qwen_config,)
 
 
 @app.cell
@@ -164,10 +167,8 @@ def _():
 def _(
     AutoModelForCausalLM,
     AutoTokenizer,
-    MODEL_DTYPE,
-    MODEL_ID,
-    MODEL_REVISION,
     cuda_available,
+    qwen_config,
     load_qwen,
     mo,
     time,
@@ -176,24 +177,24 @@ def _(
     mo.stop(not load_qwen.value)
 
     mo.stop(
-        not cuda_available,
-        mo.md("GPU is required for this setup.")
+        not cuda_available or not torch.cuda.is_bf16_supported(),
+        mo.md("CUDA with BF16 support is required for this setup.")
     )
 
     load_started = time.perf_counter()
 
     tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_ID,
-        revision=MODEL_REVISION,
+        qwen_config.model,
+        revision=qwen_config.revision,
     )
 
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID,
-        revision=MODEL_REVISION,
-        torch_dtype=MODEL_DTYPE,
+        qwen_config.model,
+        revision=qwen_config.revision,
+        torch_dtype=getattr(torch, qwen_config.dtype),
     )
 
-    model = model.to("cuda:0")
+    model = model.to(qwen_config.device)
 
     model.eval()
 
@@ -204,8 +205,8 @@ def _(
     )
 
     model_load_info = {
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
+        "model": qwen_config.model,
+        "revision": qwen_config.revision,
         "dtype": str(model.dtype),
         "device": str(model.device),
         "parameters": model.num_parameters(),
@@ -220,11 +221,10 @@ def _(
 
 
 @app.cell
-def _(ENABLE_THINKING, MAX_NEW_TOKENS, SEED, model, time, tokenizer, torch):
+def _(model, qwen_config, time, tokenizer, torch):
     def generate_qwen(
         user_prompt: str,
         system_prompt: str = "Bạn là một trợ lý AI.",
-        max_new_tokens: int = MAX_NEW_TOKENS,
     ):
         messages = [
             {
@@ -241,7 +241,7 @@ def _(ENABLE_THINKING, MAX_NEW_TOKENS, SEED, model, time, tokenizer, torch):
             messages,
             tokenize=False,
             add_generation_prompt=True,
-            enable_thinking=ENABLE_THINKING,
+            enable_thinking=qwen_config.enable_thinking,
         )
 
         inputs = tokenizer(
@@ -251,7 +251,7 @@ def _(ENABLE_THINKING, MAX_NEW_TOKENS, SEED, model, time, tokenizer, torch):
 
         input_tokens = inputs["input_ids"].shape[-1]
 
-        torch.manual_seed(SEED)
+        torch.manual_seed(qwen_config.seed)
 
         torch.cuda.synchronize()
         started = time.perf_counter()
@@ -259,12 +259,12 @@ def _(ENABLE_THINKING, MAX_NEW_TOKENS, SEED, model, time, tokenizer, torch):
         with torch.inference_mode():
             generated_ids = model.generate(
                 **inputs,
-                max_new_tokens=max_new_tokens,
-                do_sample=True,
-                temperature=0.7,
-                top_p=0.8,
-                top_k=20,
-                min_p=0.0,
+                max_new_tokens=qwen_config.max_new_tokens,
+                do_sample=qwen_config.do_sample,
+                temperature=qwen_config.temperature,
+                top_p=qwen_config.top_p,
+                top_k=qwen_config.top_k,
+                min_p=qwen_config.min_p,
                 pad_token_id=tokenizer.eos_token_id,
             )
 
@@ -514,9 +514,7 @@ def _(mo, smoke_results):
 
 @app.cell
 def _(
-    ENABLE_THINKING,
-    MAX_NEW_TOKENS,
-    SEED,
+    qwen_config,
     VERIFICATION_SYSTEM_PROMPT,
     gpu_info,
     llm_dependencies,
@@ -529,6 +527,7 @@ def _(
     import platform
 
     from datetime import datetime, timezone
+    from dataclasses import asdict as _asdict
 
     qwen_report = {
         "phase": "1.4B.3",
@@ -537,15 +536,7 @@ def _(
         "gpu": gpu_info,
         "dependencies": llm_dependencies,
         "model": model_load_info,
-        "generation_config": {
-            "enable_thinking": ENABLE_THINKING,
-            "seed": SEED,
-            "temperature": 0.7,
-            "top_p": 0.8,
-            "top_k": 20,
-            "min_p": 0.0,
-            "max_new_tokens": MAX_NEW_TOKENS,
-        },
+        "generation_config": _asdict(qwen_config),
         "verification_prompt": VERIFICATION_SYSTEM_PROMPT,
         "vietnamese_test": vietnamese_result,
         "smoke_tests": smoke_results,
@@ -559,7 +550,7 @@ def _(
 
     mo.download(
         data=qwen_report_json.encode("utf-8"),
-        filename="qwen3_8b_smoke_test.json",
+        filename="qwen3_8b_development_smoke_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json",
         mimetype="application/json",
         label="Download Qwen3-8B Report",
     )

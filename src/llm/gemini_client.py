@@ -1,4 +1,4 @@
-"""Lazy Gemini Developer API client with the historical smoke-test settings."""
+"""Lazy Gemini Developer API client for the research backbone."""
 
 import os
 from dataclasses import asdict, dataclass
@@ -13,7 +13,6 @@ from .base import InferenceResult, LLMClient
 @dataclass(frozen=True)
 class GeminiConfig:
     model: str = "gemini-3.5-flash-lite"
-    temperature: float = 1.0
     thinking_level: str = "minimal"
     max_output_tokens: int = 1024
     grounding: bool = False
@@ -62,7 +61,6 @@ class GeminiClient(LLMClient):
                 )
             config = {
                 "system_instruction": system_prompt,
-                "temperature": self.config.temperature,
                 "max_output_tokens": self.config.max_output_tokens,
                 "thinking_config": types.ThinkingConfig(
                     thinking_level=self.config.thinking_level, include_thoughts=False,
