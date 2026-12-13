@@ -143,3 +143,47 @@ Source Evidence Hit@K scores the one mapped source when present. `all_dev`
 keeps the two records without source mappings in its denominator as misses.
 The available-source scopes exclude those records. This protocol does not
 measure recall over all potentially relevant evidence.
+
+### Recorded Windows and Molab comparison
+
+- **Source commit** `f79e9a96aaa08bd0dbc6634d3f7588a934bf7bca`. The Windows
+  report records the SHA from Git with `dirty: false`. The Molab report records
+  the same SHA as `manual (unverified)`, with no dirty status.
+- **Source archive** `vietnamese-agentic-rag-f79e9a9.zip`. The local ZIP has
+  SHA256 `7c8cc4d99897961f6cbd3cf1e96d3ecae0447c5627248a4530d47012cd0e164f`.
+  Its ZIP comment records the full commit SHA. All 16 archived files match
+  their commit contents after normalizing CRLF line endings to LF. This
+  verifies the local archive. The Molab run did not independently record an
+  archive checksum.
+
+| Role | Report used |
+| --- | --- |
+| Windows reference | [`bm25_dev_baseline_20261213T024731144518Z.json`](../experiments/results/retrieval/windows/bm25_dev_baseline_20261213T024731144518Z.json) |
+| Molab candidate | [`bm25_dev_baseline_idontknowwheretofindtimestamp.json`](../experiments/results/retrieval/molab/bm25_dev_baseline_idontknowwheretofindtimestamp.json) |
+
+The Molab report's recorded timestamp is `2026-12-13T03:00:47.171239+00:00`.
+The comparator read each report's sibling JSONL using its `predictions_file`
+field. It exited with code 0 and returned the following output.
+
+```text
+MATCH: dataset/token fingerprints, 2090 ordered rankings, 20900 scores, and metrics
+```
+
+Package differences below come from the two BM25 reports. An em dash means the
+report records `null` for that package.
+
+| Package | Windows | Molab |
+| --- | --- | --- |
+| datasets | 5.2.0 | 5.1.0 |
+| pandas | 3.1.2 | 3.0.6 |
+| huggingface-hub | 2.7.0 | 2.2.0 |
+| scikit-learn | — | 1.9.1 |
+| pydantic | — | 2.14.1 |
+| google-genai | — | 2.31.0 |
+| torch | — | 2.11.0 |
+| transformers | — | 5.20.1 |
+| safetensors | — | 0.8.0 |
+
+Python `3.13.11`, NumPy `2.5.5`, rank-bm25 `0.2.2`, and Marimo `0.26.1`
+match. Both reports record `null` for Accelerate. The comparison establishes
+agreement for the measured BM25 outputs within the tolerances above.

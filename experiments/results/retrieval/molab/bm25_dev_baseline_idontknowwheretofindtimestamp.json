@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "phase": "1.6.2",
+  "method": "BM25Okapi",
+  "generated_at_utc": "2026-12-13T03:00:47.171239+00:00",
+  "source": {
+    "sha": "f79e9a96aaa08bd0dbc6634d3f7588a934bf7bca",
+    "origin": "manual (unverified)",
+    "dirty": null
+  },
+  "dataset_id": "High-Will/ViWikiFC",
+  "dataset_revision": "0089cbaac1a58458893b11c5cc067c4a37843f8c",
+  "seed": 42,
+  "split": "dev",
+  "fingerprint_format": "ordered-json-columns-rows-v1",
+  "tokenized_fingerprint_format": "ordered-json-columns-rows-v1 with tokens as compact JSON array text",
+  "dataset_fingerprints": {
+    "retrieval_documents": "70aa253fd0b10b6e58009f4e215e6f11c7d2255d679c86fbc2a2bbd6cff6ca90",
+    "dev_inference_inputs": "103697b11a0d7f0bce5c2d1e779662e503e1139f4fc80a8008982e19c5bf3dbe",
+    "dev_gold_records": "960d381283de67d7710028f82e5edc68027f1bc313796656f80e4e9827794c12",
+    "test_manifest": "25feb6df97982c70d8a2a7cbe7abc67681112c4823bc3c8ba7b7e2af7d1dbc66"
+  },
+  "tokenized_fingerprints": {
+    "corpus": "b25ee57626f15f5378a1c5c331d72d9df8a95d753c26a3116854b1379920213e",
+    "queries": "76cd480dc7e48389900ed85191efb8879fa594a776684d24eca7407c12fa018b"
+  },
+  "configuration": {
+    "tokenizer": "nfc_casefold_unicode_regex",
+    "token_pattern": "[^\\W_]+",
+    "corpus": "train_exact_evidence_text",
+    "k1": 1.5,
+    "b": 0.75,
+    "epsilon": 0.25,
+    "top_k_values": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "score_filter": "positive_only",
+    "tie_breaking": "document_id_ascending",
+    "provisional_b2_k": 5
+  },
+  "environment": {
+    "python": "3.13.11",
+    "os": "Linux",
+    "packages": {
+      "datasets": "5.1.0",
+      "pandas": "3.0.6",
+      "numpy": "2.5.5",
+      "rank-bm25": "0.2.2",
+      "scikit-learn": "1.9.1",
+      "pydantic": "2.14.1",
+      "marimo": "0.26.1",
+      "huggingface-hub": "2.2.0",
+      "google-genai": "2.31.0",
+      "torch": "2.11.0",
+      "transformers": "5.20.1",
+      "accelerate": null,
+      "safetensors": "0.8.0"
+    }
+  },
+  "index": {
+    "documents": 3812,
+    "vocabulary_size": 5995,
+    "average_document_length": 35.34312696747114,
+    "min_document_length": 14,
+    "max_document_length": 253,
+    "index_build_seconds": 0.07773586500024976
+  },
+  "num_queries": 2090,
+  "source_available": 2088,
+  "empty_retrievals": 0,
+  "available_source_misses_at_10": 157,
+  "llm_calls": 0,
+  "batch_retrieval_seconds": 18.278563689999828,
+  "metrics": [
+    {
+      "scope": "all_dev",
+      "num_samples": 2090,
+      "hits@1": 1680,
+      "hit@1": 0.8038277511961722,
+      "hits@3": 1839,
+      "hit@3": 0.8799043062200957,
+      "hits@5": 1884,
+      "hit@5": 0.9014354066985646,
+      "hits@10": 1931,
+      "hit@10": 0.9239234449760766,
+      "mrr@10": 0.8458314346472242
+    },
+    {
+      "scope": "available_dev",
+      "num_samples": 2088,
+      "hits@1": 1680,
+      "hit@1": 0.8045977011494253,
+      "hits@3": 1839,
+      "hit@3": 0.8807471264367817,
+      "hits@5": 1884,
+      "hit@5": 0.9022988505747126,
+      "hits@10": 1931,
+      "hit@10": 0.9248084291187739,
+      "mrr@10": 0.8466416180137445
+    },
+    {
+      "scope": "available_supported_refuted",
+      "num_samples": 1358,
+      "hits@1": 1239,
+      "hit@1": 0.9123711340206185,
+      "hits@3": 1308,
+      "hit@3": 0.9631811487481591,
+      "hits@5": 1322,
+      "hit@5": 0.9734904270986745,
+      "hits@10": 1332,
+      "hit@10": 0.9808541973490427,
+      "mrr@10": 0.9390048974916427
+    },
+    {
+      "scope": "available_supported",
+      "num_samples": 665,
+      "hits@1": 614,
+      "hit@1": 0.9233082706766917,
+      "hits@3": 643,
+      "hit@3": 0.9669172932330827,
+      "hits@5": 649,
+      "hit@5": 0.9759398496240601,
+      "hits@10": 654,
+      "hit@10": 0.9834586466165414,
+      "mrr@10": 0.9467245494689104
+    },
+    {
+      "scope": "available_refuted",
+      "num_samples": 693,
+      "hits@1": 625,
+      "hit@1": 0.9018759018759018,
+      "hits@3": 665,
+      "hit@3": 0.9595959595959596,
+      "hits@5": 673,
+      "hit@5": 0.9711399711399712,
+      "hits@10": 678,
+      "hit@10": 0.9783549783549783,
+      "mrr@10": 0.9315971506447697
+    },
+    {
+      "scope": "available_nei",
+      "num_samples": 730,
+      "hits@1": 441,
+      "hit@1": 0.6041095890410959,
+      "hits@3": 531,
+      "hit@3": 0.7273972602739726,
+      "hits@5": 562,
+      "hit@5": 0.7698630136986301,
+      "hits@10": 599,
+      "hit@10": 0.8205479452054795,
+      "mrr@10": 0.6748206131767776
+    }
+  ],
+  "predictions_file": "bm25_dev_predictions_20261213T030047171239Z.jsonl"
+}
