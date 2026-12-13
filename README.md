@@ -177,12 +177,11 @@ was recorded in BF16. These are observed historical versions, not measurements
 from the current Windows environment. New integration reports record installed
 versions again; the default local Pydantic version may differ.
 
-The two standalone inference notebooks retain their experimental code. Only
-their inline dependency metadata is corrected, including the exact CUDA wheel
-and its explicit PyTorch index for the Qwen notebook. The original Qwen notebook
-resolves the current Hub revision and has an FP16 fallback: to replicate its
-historical result, check that its reported revision and dtype still match above.
-The shared Qwen client instead pins that revision and refuses a BF16 fallback.
+The Qwen standalone notebook and the shared client both pin the historical
+model revision. The standalone notebook retains its original FP16 fallback, so
+check that it reports BF16 before comparing with the historical run. The shared
+client requires BF16. See [experiment versions and reproducibility](docs/experiment_versions.md)
+for the package differences between environments and the run checklist.
 
 ### Local setup and API key handling
 
@@ -192,7 +191,7 @@ uv sync --locked
 uv run python scripts/check_environment.py
 uv run pytest -q
 uv run ruff check src/llm scripts/smoke_test_llm.py scripts/check_environment.py tests/test_llm.py
-uv run marimo check notebooks/00_environment_check.py notebooks/00_molab_environment.py notebooks/00_llm_inference.py notebooks/00_gemini_inference.py
+uv run marimo check notebooks/00_environment_check.py notebooks/00_molab_environment.py notebooks/00_llm_inference.py notebooks/00_gemini_inference.py notebooks/00_shared_integration_check.py
 ```
 
 Default sync installs the Gemini SDK and CPU-safe research/dev dependencies.
@@ -289,49 +288,23 @@ produce exit code 1 and a report. No provider/model fallback is performed.
 
 To run interactively after manual upload:
 
-1. Upload/extract the current `src/` and `scripts/` together, plus project metadata.
-   Do not include credentials, `.venv`, model weights or datasets. Importing only
-   a notebook does not upload its source modules.
-2. Check installed runtime versions against the observed table. Keep the tested
-   GPU runtime intact; install only missing packages deliberately. Restart the
-   notebook kernel after replacing imported source to avoid stale module caches.
-3. In a new Molab notebook, add the following as separate cells. Set a real source
-   path and deliberately choose either client. Configure a Gemini key separately.
-
-```python
-import json
-import sys
-from pathlib import Path
-import marimo as mo
-
-repository_root = Path("/path/to/vietnamese-agentic-rag")
-sys.path.insert(0, str(repository_root / "src"))
-sys.path.insert(0, str(repository_root))
-from llm import GeminiClient, QwenClient
-from scripts.smoke_test_llm import run_smoke_test
-
-client = GeminiClient()
-# GPU alternative: client = QwenClient().load()
-```
-
-```python
-run_integration = mo.ui.run_button(label="Run shared client smoke test")
-run_integration
-```
-
-```python
-mo.stop(not run_integration.value)
-integration_report = run_smoke_test(client, source_sha=None)  # Or your recorded SHA.
-mo.download(
-    data=json.dumps(integration_report, ensure_ascii=False, indent=2).encode("utf-8"),
-    filename=f"{client.provider}_shared_integration.json",
-    mimetype="application/json",
-)
-```
-
-4. Download the integration report into `experiments/results/setup/` under a new
-   name. Download edited notebooks/source separately; preserve the original reports.
-   After Gemini use, call `client.close()` to release its connection.
+1. Upload and extract a snapshot of the project that contains `src/` and `scripts/`.
+   With a clean checkout, record the full SHA using `git rev-parse HEAD` before
+   exporting the snapshot. Keep credentials, `.venv`, datasets and model weights
+   outside the archive.
+2. Run the source import check in `notebooks/00_molab_environment.py` with the
+   extracted root. Store the downloaded environment report with a new run ID or
+   date in the filename.
+3. Open `notebooks/00_shared_integration_check.py` in the prepared runtime.
+   Gemini uses the default CPU-safe dependencies and a separately configured API
+   key. Qwen uses the prepared Linux CUDA/BF16 runtime and its GPU dependencies.
+   When starting the editor with the CLI in that environment, use
+   `marimo edit --no-sandbox notebooks/00_shared_integration_check.py` so the
+   notebook uses the active runtime. Restart the kernel after replacing source.
+4. Enter **Repository root** and the full **Snapshot commit SHA** if the
+   upload lacks Git metadata. Leave SHA blank for a Git checkout to detect it
+   automatically. Select a provider and click **Run shared smoke test**. Download
+   the timestamped JSON to `experiments/results/setup/`.
 
 Both shared clients passed their recorded Molab integration smoke tests.
 [Gemini](experiments/results/setup/gemini_shared_integration.json) and
@@ -354,6 +327,11 @@ evidence mappings were observed. The 30 pilot annotations remain LLM-assisted
 drafts pending human review. The notebook verifies every sample-to-record mapping
 against the mapping saved in the historical report before joining the draft.
 Suitability for dependent multi-hop verification remains unverified.
+
+For future baseline comparisons, use the same pinned dataset, official split
+and ordered record IDs. Pass only the claim to Direct LLM prompts. Keep PairID,
+gold verdicts and source document IDs in the data used for evaluation. When
+recreating the pilot, verify all 30 archived sample-to-record mappings.
 
 ## Research status
 

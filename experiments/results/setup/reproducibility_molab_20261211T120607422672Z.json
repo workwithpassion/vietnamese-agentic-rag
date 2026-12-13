@@ -1,0 +1,90 @@
+{
+  "report_kind": "reproducibility_preflight",
+  "schema_version": 1,
+  "fingerprint_format": "ordered-json-columns-rows-v1",
+  "generated_at_utc": "2026-12-11T12:06:07.422672+00:00",
+  "environment": {
+    "python": "3.13.11",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "packages": {
+      "datasets": "5.1.0",
+      "pandas": "3.0.6",
+      "numpy": "2.4.6",
+      "rank-bm25": "0.2.2",
+      "scikit-learn": "1.9.1",
+      "pydantic": "2.14.1",
+      "marimo": "0.26.1",
+      "huggingface-hub": "2.7.0",
+      "google-genai": "2.31.0",
+      "torch": "2.11.0",
+      "transformers": "5.20.1",
+      "accelerate": "1.16.0",
+      "safetensors": "0.8.0"
+    },
+    "gpu": {
+      "probe_status": "ok",
+      "torch_runtime_version": "2.11.0+cu130",
+      "cuda_build_version": "13.0",
+      "cuda_available": true,
+      "cuda_device_count": 1,
+      "default_device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "default_device_bf16_supported": true
+    }
+  },
+  "dataset": {
+    "id": "High-Will/ViWikiFC",
+    "revision": "0089cbaac1a58458893b11c5cc067c4a37843f8c"
+  },
+  "source": {
+    "sha": null,
+    "origin": "unknown",
+    "dirty": null
+  },
+  "validation": {
+    "passed": true,
+    "checks": {
+      "total_records": {
+        "expected": 20919,
+        "actual": 20919,
+        "passed": true
+      },
+      "corpus_documents": {
+        "expected": 3812,
+        "actual": 3812,
+        "passed": true
+      },
+      "dev_records": {
+        "expected": 2090,
+        "actual": 2090,
+        "passed": true
+      },
+      "test_records": {
+        "expected": 2091,
+        "actual": 2091,
+        "passed": true
+      },
+      "dev_sources_available": {
+        "expected": 2088,
+        "actual": 2088,
+        "passed": true
+      },
+      "test_sources_available": {
+        "expected": 2091,
+        "actual": 2091,
+        "passed": true
+      },
+      "loaded_dataset_revision": {
+        "expected": "0089cbaac1a58458893b11c5cc067c4a37843f8c",
+        "actual": "0089cbaac1a58458893b11c5cc067c4a37843f8c",
+        "passed": true
+      }
+    }
+  },
+  "fingerprints": {
+    "retrieval_documents": "70aa253fd0b10b6e58009f4e215e6f11c7d2255d679c86fbc2a2bbd6cff6ca90",
+    "dev_inference_inputs": "103697b11a0d7f0bce5c2d1e779662e503e1139f4fc80a8008982e19c5bf3dbe",
+    "dev_gold_records": "960d381283de67d7710028f82e5edc68027f1bc313796656f80e4e9827794c12",
+    "test_manifest": "25feb6df97982c70d8a2a7cbe7abc67681112c4823bc3c8ba7b7e2af7d1dbc66"
+  }
+}

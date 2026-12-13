@@ -100,13 +100,9 @@ def _():
         AutoModelForCausalLM,
     )
 
-    from huggingface_hub import HfApi
-    from importlib.metadata import version
-
     return (
         AutoModelForCausalLM,
         AutoTokenizer,
-        HfApi,
         accelerate,
         huggingface_hub,
         pydantic,
@@ -133,6 +129,7 @@ def _(accelerate, huggingface_hub, pydantic, safetensors, torch, transformers):
 @app.cell
 def _(cuda_available, torch):
     MODEL_ID = "Qwen/Qwen3-8B"
+    MODEL_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
 
     MODEL_DTYPE = (
         torch.bfloat16
@@ -143,7 +140,7 @@ def _(cuda_available, torch):
     MAX_NEW_TOKENS = 256
     ENABLE_THINKING = False
     SEED = 42
-    return ENABLE_THINKING, MAX_NEW_TOKENS, MODEL_DTYPE, MODEL_ID, SEED
+    return ENABLE_THINKING, MAX_NEW_TOKENS, MODEL_DTYPE, MODEL_ID, MODEL_REVISION, SEED
 
 
 @app.cell
@@ -167,9 +164,9 @@ def _():
 def _(
     AutoModelForCausalLM,
     AutoTokenizer,
-    HfApi,
     MODEL_DTYPE,
     MODEL_ID,
+    MODEL_REVISION,
     cuda_available,
     load_qwen,
     mo,
@@ -185,17 +182,14 @@ def _(
 
     load_started = time.perf_counter()
 
-    # Resolve the exact model revision.
-    model_revision = HfApi().model_info(MODEL_ID).sha
-
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_ID,
-        revision=model_revision,
+        revision=MODEL_REVISION,
     )
 
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_ID,
-        revision=model_revision,
+        revision=MODEL_REVISION,
         torch_dtype=MODEL_DTYPE,
     )
 
@@ -211,7 +205,7 @@ def _(
 
     model_load_info = {
         "model": MODEL_ID,
-        "revision": model_revision,
+        "revision": MODEL_REVISION,
         "dtype": str(model.dtype),
         "device": str(model.device),
         "parameters": model.num_parameters(),
