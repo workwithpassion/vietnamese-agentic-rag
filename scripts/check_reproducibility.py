@@ -2,11 +2,13 @@
 
 import argparse
 import hashlib
+import io
 import json
 import platform
 import re
 import subprocess
 import sys
+import zipfile
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -19,6 +21,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from evaluation import dataset as viwikifc
 
 GIT_SHA = re.compile(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+SOURCE_MANIFEST = "source_manifest.json"
+SOURCE_DIRS = ("src", "scripts", "notebooks")
+SOURCE_CONFIG = (".python-version", "pyproject.toml", "uv.lock")
 PACKAGES = (
     "datasets", "pandas", "numpy", "rank-bm25", "scikit-learn", "pydantic",
     "marimo", "huggingface-hub", "google-genai", "torch", "transformers",
@@ -74,14 +80,128 @@ def git_output(root: Path, *arguments: str) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def source_info(root: Path, manual_sha: str | None) -> dict:
+def _git_source(root: Path) -> dict | None:
     # A snapshot nested in another checkout must not inherit that checkout's SHA.
     if (root / ".git").exists():
         head = git_output(root, "rev-parse", "HEAD")
         if head and GIT_SHA.fullmatch(head):
             status = git_output(root, "status", "--porcelain", "--untracked-files=normal")
             return {"sha": head, "origin": "git", "dirty": None if status is None else bool(status)}
+    return None
+
+
+def export_source_snapshot(root: Path, output: Path) -> Path:
+    """Archive an observed clean HEAD and write its source hashes alongside it."""
+    source = _git_source(root)
+    if source is None or source["dirty"] is not False:
+        raise ValueError("Snapshot export requires a Git checkout with a confirmed clean working tree.")
+    if output.suffix != ".zip":
+        raise ValueError("Snapshot output must end in .zip.")
+    sidecar = output.with_suffix(".manifest.json")
+    for path in (output, sidecar):
+        if path.exists():
+            raise FileExistsError(f"Snapshot output already exists: {path}")
+
+    result = subprocess.run(
+        ["git", "-C", str(root), "archive", "--format=zip", source["sha"]],
+        capture_output=True, timeout=30, check=True,
+    )
+    archive_bytes = result.stdout
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        files = {
+            name: hashlib.sha256(archive.read(name)).hexdigest()
+            for name in archive.namelist()
+            if name in SOURCE_CONFIG or (
+                name.partition("/")[0] in SOURCE_DIRS and name.endswith(".py")
+            )
+        }
+    manifest = {
+        "schema_version": 1,
+        "git_sha": source["sha"],
+        "git_dirty_at_export": source["dirty"],
+        "archive_name": output.name,
+        "archive_sha256": hashlib.sha256(archive_bytes).hexdigest(),
+        "files": files,
+    }
+    with output.open("xb") as file:
+        file.write(archive_bytes)
+    try:
+        with sidecar.open("x", encoding="utf-8", newline="\n") as file:
+            json.dump(manifest, file, indent=2, sort_keys=True)
+            file.write("\n")
+    except OSError:
+        output.unlink()
+        raise
+    return sidecar
+
+
+def _snapshot_source(root: Path, manifest_path: Path) -> dict:
+    root = root.resolve()
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = json.loads(manifest_bytes)
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError("Unsupported source snapshot manifest.")
+    sha = manifest.get("git_sha")
+    archive_name = manifest.get("archive_name")
+    archive_sha = manifest.get("archive_sha256")
+    files = manifest.get("files")
+    if (
+        not isinstance(sha, str) or not GIT_SHA.fullmatch(sha)
+        or manifest.get("git_dirty_at_export") is not False
+        or not isinstance(archive_name, str) or not archive_name.endswith(".zip")
+        or any(char in archive_name for char in ("/", "\\", ":"))
+        or not isinstance(archive_sha, str) or not SHA256.fullmatch(archive_sha)
+        or not isinstance(files, dict) or not files
+    ):
+        raise ValueError("Invalid source snapshot identity.")
+
+    actual_paths = {
+        path.relative_to(root).as_posix()
+        for folder in SOURCE_DIRS
+        for path in (root / folder).rglob("*.py")
+    }
+    actual_paths.update(name for name in SOURCE_CONFIG if (root / name).exists())
+    if files.keys() != actual_paths:
+        missing = sorted(files.keys() - actual_paths)
+        added = sorted(actual_paths - files.keys())
+        raise ValueError(f"Snapshot file list mismatch (missing: {missing}, added: {added}).")
+    for name, expected in files.items():
+        path = root / name
+        if not path.resolve().is_relative_to(root) or not path.is_file():
+            raise ValueError(f"Snapshot source file is outside the root or missing: {name}")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Snapshot file SHA256 mismatch: {name}")
+
+    archive = root / archive_name
+    archive_present = archive.exists()
+    if archive_present and hashlib.sha256(archive.read_bytes()).hexdigest() != archive_sha:
+        raise ValueError("Snapshot archive SHA256 mismatch.")
+    return {
+        "sha": sha.lower(),
+        "origin": "snapshot (manifest verified)",
+        "dirty": None,
+        "git_dirty_at_export": False,
+        "archive_name": archive_name,
+        "archive_sha256": archive_sha,
+        "archive_verified": archive_present,
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "source_files_verified": len(files),
+    }
+
+
+def source_info(root: Path, manual_sha: str | None) -> dict:
+    observed = _git_source(root)
+    if observed is not None:
+        return observed
+    manifest = root / SOURCE_MANIFEST
+    if manifest.exists():
+        source = _snapshot_source(root, manifest)
+        if manual_sha is not None and manual_sha.lower() != source["sha"]:
+            raise ValueError("Manual source SHA disagrees with the snapshot manifest.")
+        return source
     if manual_sha is not None:
+        if not GIT_SHA.fullmatch(manual_sha):
+            raise ValueError("Manual source SHA must be a full 40- or 64-character Git SHA.")
         return {"sha": manual_sha.lower(), "origin": "manual (unverified)", "dirty": None}
     return {"sha": None, "origin": "unknown", "dirty": None}
 
@@ -179,18 +299,34 @@ def build_report(source: dict, run_at: datetime) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--export-source", type=Path, metavar="ZIP", help="Export clean HEAD and a source manifest.")
+    mode.add_argument("--source-only", action="store_true", help="Check source identity without loading the dataset.")
     parser.add_argument("--output", type=Path, help="New report path. Defaults to a dated file in setup.")
     parser.add_argument("--source-sha", help="Full Git SHA for an uploaded snapshot without Git metadata")
     args = parser.parse_args()
     if args.source_sha is not None and not GIT_SHA.fullmatch(args.source_sha):
         parser.error("--source-sha must be a full 40- or 64-character Git SHA")
+    if args.export_source is not None and args.source_sha is not None:
+        parser.error("--export-source observes Git HEAD directly.")
+    try:
+        if args.export_source is not None:
+            manifest = export_source_snapshot(ROOT, args.export_source)
+            print(f"Archive: {args.export_source}\nManifest: {manifest}")
+            return 0
+        source = source_info(ROOT, args.source_sha)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        parser.error(str(exc))
+    if args.source_only:
+        print(json.dumps(source, indent=2))
+        return 0
 
     run_at = datetime.now(UTC)
     stamp = run_at.strftime("%Y%m%dT%H%M%S%fZ")
     output = args.output or ROOT / "experiments/results/setup" / f"reproducibility_preflight_{stamp}.json"
     if output.exists():
         parser.error(f"Report already exists: {output}")
-    report = build_report(source_info(ROOT, args.source_sha), run_at)
+    report = build_report(source, run_at)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x", encoding="utf-8", newline="\n") as file:
         json.dump(report, file, ensure_ascii=False, indent=2, allow_nan=False)

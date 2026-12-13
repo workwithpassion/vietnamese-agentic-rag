@@ -256,3 +256,123 @@ runtime metadata. Further resume clicks in the same kernel skip records with
 a valid verdict in any previous session of that pilot run. Download each
 session's report before resetting the kernel. The new settings were checked offline
 against request construction and do not yet have live pilot measurements.
+
+## Phase 1.6.4.4 B2 development pilot and Phase 1.6.4.5 refactor
+
+B2 used the frozen balanced pilot of 30 official dev claims, with 10 per gold
+label. The ViWikiFC revision, sampling seed 42, and pilot SHA256 are the same
+as the B1 pilot above. BM25Okapi indexed 3,812 train-only documents with
+`k1=1.5`, `b=0.75`, and `epsilon=0.25`. It kept positive scores, broke ties
+by ascending document ID, and supplied up to five evidence documents per
+claim. Each attempt used one retrieval call and one generation call, including
+when the evidence list was empty. The request contained the claim and ordered
+`document_id` and `text` fields. The shared `VerificationResult` schema checked
+the verdict and citation IDs. The pilot used prompt `b2_evidence_grounded_v1`
+with SHA256 `3690fbba6230efd79aa98d1371ca96f638c3c0c138974b43f21b35f8b1b24330`.
+
+Gemini used `gemini-3.5-flash-lite` with minimal thinking, a 1024-token output
+limit, disabled grounding, native JSON Schema, and a 60000 ms timeout.
+Qwen used `Qwen/Qwen3-8B` at revision
+`b968826d9c46dd6066d109eabc6255188de91218` on CUDA with BF16 and thinking
+disabled. Qwen sampled with seed 42, temperature 0.7, top-p 0.8, top-k 20,
+min-p 0.0, and a 512-token output limit. The historical B1 configurations
+differ from B2. B1 Gemini sent `temperature=1.0`, while B2 Gemini used
+provider-managed sampling. The B1 Qwen output limit was 256 tokens.
+
+| Backbone | Valid predictions / attempts | First-attempt accuracy | Final accuracy | Final macro-F1 | Source evidence Hit@5 | Citation validity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini | 30 / 32 | 21/30 (0.7) | 22/30 (0.7333333333333333) | 0.7111111111111111 | 29/30 | 30/30 |
+| Qwen | 30 / 30 | 23/30 (0.7666666666666667) | 23/30 (0.7666666666666667) | 0.7576913297737096 | 29/30 | 30/30 |
+
+Gemini stopped at HTTP 503 on `dev:537` in the initial session and on
+`dev:1016` in the first manual resume. A second manual resume finished the
+pilot. The checkpoint retains both failures and all 32 attempts. First-attempt
+accuracy uses the first attempt for each of the 30 claims, with failures
+counted as incorrect. Final accuracy selects each claim's first valid
+prediction across sessions. Qwen completed its pilot in one session.
+
+| Frozen artifact | Canonical SHA256 |
+| --- | --- |
+| [Gemini checkpoint](../experiments/results/b2/b2_gemini_checkpoint_complete.json) | `f788a41dfe481feeff6be4a09230ecf3222ce793deecbfe46b6aa8cce2251268` |
+| [Qwen checkpoint](../experiments/results/b2/b2_qwen_checkpoint_complete.json) | `86ee450d763d40b3fd1fc21801346be5897687f1ae5419df95d7c90ea0166a9e` |
+| [Combined evaluation](../experiments/results/b2/b2_dev_pilot_evaluation_20261213T130312839572Z.json) | `0331f7bba34e521ffc6961d73d0f3d8fe8ea30b27170a260ebe28e509c268159` |
+
+Canonical hashes use UTF-8 JSON with sorted keys, compact separators,
+unescaped Unicode, and preserved array order. The combined evaluation
+records both checkpoint hashes. All original Molab sessions report an
+unknown runtime Git SHA. These are preliminary pilot results. Source hits
+measure recovery of the dataset's source document. Citation validity measures
+compliance with the allowed evidence IDs. Semantic sufficiency was outside
+the pilot audit.
+
+The refactor moved prompt construction and B2 verification into
+[`src/verification/naive_rag.py`](../src/verification/naive_rag.py) after
+pilot execution. Section 5 of the [local B2 notebook](../notebooks/03_naive_rag.py)
+recomputes classification, retrieval, resource, and reliability results from
+the frozen checkpoints and pinned pilot gold. Click **Evaluate frozen B2
+checkpoints** using an environment with the pinned dataset already cached
+for offline evaluation. The notebook verifies checkpoint identities and
+compares the recomputed report with the frozen Molab evaluation. Counts and
+record-level fields are compared directly. Float comparisons allow relative
+and absolute tolerances of `1e-12`. The download uses a new
+`b2_dev_pilot_reproduced_*.json` filename. This evaluation performs zero new
+model calls.
+
+## Source snapshot workflow for future runs
+
+1. Use the local Git repository as the source of truth. Make Codex edits in
+   the local checkout, run the checks, and review the diff before committing.
+   Export from the approved commit in a clean checkout. If the working
+   checkout has other changes, use a clean worktree at the approved full SHA.
+2. With the project's prepared Python environment, run the following from
+   that checkout. Put output outside the checkout to keep its status clean.
+   The exporter uses Git's archive of the observed full commit and writes a
+   JSON manifest next to the ZIP.
+
+   ```powershell
+   python scripts/check_reproducibility.py --export-source ../viwikifc-snapshot.zip
+   ```
+
+3. Keep the exported ZIP and manifest together. Extract the ZIP in Molab
+   and place its matching `viwikifc-snapshot.manifest.json` in the extracted
+   repository root under the name `source_manifest.json`. To verify the ZIP
+   bytes in the runtime as well, keep the ZIP under its original basename in
+   that same root. Set `VIWIKIFC_REPO_ROOT` to the extracted root when
+   needed. Open the notebook from the snapshot and use a fresh kernel.
+4. From the extracted root, run `python scripts/check_reproducibility.py
+   --source-only` before opening inference controls. The B2 notebook checks
+   its imports against the selected root and records source and runtime
+   metadata before each inference session. Archive the manifest and source
+   verification output alongside the experiment artifacts.
+5. Download and archive the original Molab artifacts after the run. Sync any
+   necessary Molab code edits back into local Git before further refactoring.
+   Review those edits and export a fresh snapshot for subsequent experiments.
+
+| Source origin | What it verifies |
+| --- | --- |
+| `git` | Full SHA observed at Git HEAD and working-tree dirty status, when readable. |
+| `snapshot (manifest verified)` | Extracted Python files under `src/`, `scripts/`, and `notebooks/` plus project configuration match the exported manifest. The report records the archive hash, manifest hash, and whether the ZIP was present and verified. |
+| `manual (unverified)` | A caller supplied a full SHA without Git or a verifiable manifest. |
+| `unknown` | The runtime has no source identity evidence. |
+
+The local export is the trust reference for the manifest. Snapshot verification
+covers on-disk files and, when supplied, the ZIP bytes. Runtime edits to live
+cells, previously loaded bytecode, installed packages, and model weights fall
+outside these hashes. Runtime package versions and the prompt and dataset
+fingerprints provide separate checks. Original B2 session records retain their
+unknown source identity.
+
+## Open research questions for Phase 1.6.7 and Phase 2
+
+- **Observed.** Both B2 backbones recovered the dataset source for 29/30 claims
+  on a balanced development pilot. Source Hit@5 measures source recovery.
+  Semantic evidence sufficiency and dependent multi-hop suitability on
+  ViWikiFC remain unverified. Use a larger formal benchmark to estimate performance.
+- **To investigate.** Analyze retrieval errors, reasoning errors, and
+  evaluation scope mismatch separately. In particular, compare the scope of
+  ViWikiFC's NEI gold label with the B2 prompt's restriction to retrieved
+  evidence. A contribution from label scope mismatch is a hypothesis.
+- **Comparability.** Historical B1 and B2 used different backbone settings.
+  A direct estimate of retrieval's effect requires matched settings and a
+  common evaluation protocol. These observations leave the D-CCAR methodology
+  in place pending the planned investigations.
