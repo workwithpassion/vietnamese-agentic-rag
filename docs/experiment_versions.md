@@ -318,6 +318,78 @@ and absolute tolerances of `1e-12`. The download uses a new
 `b2_dev_pilot_reproduced_*.json` filename. This evaluation performs zero new
 model calls.
 
+## Phase 1.6.5.2 shared classification evaluation
+
+[`select_first_valid(attempts)`](../src/evaluation/classification_metrics.py)
+requires nonblank string record IDs and a globally unique, positive integer
+`attempt_index` that encodes chronological order. It preserves the input
+history and returns the first valid attempt for each record, or the first
+failure when all attempts for that record fail. Selection uses attempt data
+alone. A normalized row with status `ok` must have a label in the fixed
+`SUPPORTED`, `REFUTED`, `NEI` order. Other nonblank statuses count as failures.
+The caller validates method-specific structured output before normalizing it.
+The learning notebook checks historical parsed-verdict consistency at this
+boundary. Semantic correctness and citation validity require separate checks.
+
+[`evaluate_classification(gold, selected)`](../src/evaluation/classification_metrics.py)
+uses gold as the planned workload and preserves its order in a validated,
+one-to-one left join. It rejects duplicate, invalid, or unexpected IDs,
+invalid gold labels, and inconsistent successful predictions. The aligned
+`attempted`, `valid`, and `correct` flags distinguish missing attempts,
+unresolved attempts, incorrect predictions, and correct predictions. Failed
+attempts stay unresolved unless selection finds a valid attempt. An `ok`
+prediction with label `NEI` is scored as a regular class.
+
+Valid-only accuracy, macro-F1, and per-class precision, recall, F1, and
+support use only valid predictions. Macro-F1 includes all three labels, and
+undefined class metrics use zero when at least one prediction is valid. With
+no valid predictions, accuracy, macro-F1, and per-class rates are `None`.
+Supports and the fixed 3×3 confusion matrix are zero. Correct over planned
+divides correct predictions by all gold rows, including any unresolved or
+missing attempts. Empty gold and empty predictions give zero counts and
+`None` for correct over planned.
+
+The [learning notebook](../notebooks/06_evaluation.py) retained its 12
+synchronized cells and reproduced all four pilots from cached gold at
+revision `0089cbaac1a58458893b11c5cc067c4a37843f8c`. It checked the imported
+module paths, artifact identities, dataset fingerprints, and the regenerated
+ordered pilot IDs and fingerprint.
+
+| Experiment | Attempt rows | Valid | Correct | Valid-only accuracy | Valid-only macro-F1 | Correct over planned |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| B1 Gemini | 31 | 30 | 18 | 0.6 | 0.5786561264822135 | 18/30 |
+| B1 Qwen | 30 | 29 | 13 | 0.4482758620689655 | 0.4440422322775264 | 13/30 |
+| B2 Gemini | 32 | 30 | 22 | 0.7333333333333333 | 0.7111111111111111 | 22/30 |
+| B2 Qwen | 30 | 30 | 23 | 0.7666666666666667 | 0.7576913297737096 | 23/30 |
+
+Each pilot planned and attempted 30 unique records. B1 Qwen had one
+unresolved record. The offline replay matched counts, label order, and
+confusion matrices exactly. It matched the stored aggregate scores and the
+published B2 per-class rates at relative and absolute tolerance `1e-12`.
+All five published B1 recovery hashes matched the checkout bytes, all three
+B2 canonical hashes matched, and the tracked historical results matched
+`e1234dd`. The replay made zero model calls. Differences between these pilots
+reflect historical configurations and cannot isolate the effect of retrieval.
+
+| Verification command | Result | Exit code |
+| --- | --- | ---: |
+| `python -m pytest -q tests/test_classification_metrics.py` | 27 passed | 0 |
+| `python -m pytest -q --tb=short` | 157 passed, including the previous 130 tests | 0 |
+| `python -m marimo check --strict notebooks/06_evaluation.py` | Static check passed | 0 |
+| `git diff --exit-code e1234dd -- experiments/results` | Tracked results match the phase baseline | 0 |
+
+To replay the historical cells headlessly, run the following from the
+repository root in the project environment with `HF_HUB_OFFLINE=1`,
+`HF_DATASETS_OFFLINE=1`, and the pinned dataset available in the local
+Hugging Face cache. This run passed with exit code 0.
+
+```python
+import runpy
+
+_, definitions = runpy.run_path("notebooks/06_evaluation.py")["app"].run()
+assert definitions["classification_equivalence_passed"]
+```
+
 ## Source snapshot workflow for future runs
 
 1. Use the local Git repository as the source of truth. Make Codex edits in
