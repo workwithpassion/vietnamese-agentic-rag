@@ -593,6 +593,113 @@ The replay used cached pinned gold and made zero model or retriever calls.
 | Headless `app.run()` with all three equivalence flags asserted | Passed before and after | 0 / 0 |
 | SHA-256 verification and `git diff --exit-code 44e98f3 -- experiments/results` | Five B1 and three B2 hashes matched. Tracked results match the baseline. | 0 |
 
+## Phase 1.6.5.5 unified evaluation report
+
+The [shared reporting module](../src/evaluation/reporting.py) consumes the
+existing evaluator summaries. Schema `1.1` preserves the ten top-level
+sections `schema_version`, `metadata`, `classification`, `retrieval`,
+`citation`, `diagnostics`, `resources`, `reliability`, `provenance`,
+and `limitations`. Resource summaries retain `attempt_level`,
+`latency_distribution`, and `session_level`.
+
+- `build_evaluation_report(...)` takes keyword arguments for the evaluator
+  summaries, metadata, the ordered evaluated workload, optional fingerprint
+  references, provenance, and limitations. Latency input keys are
+  `(field, scope)` pairs. The result owns its JSON-compatible containers and
+  presents latency as nested dictionaries by field and scope.
+- `validate_evaluation_report(report, *, workload_ids=None, fingerprint_references=None)`
+  checks schema and aggregate invariants with explicit exceptions. Provide
+  independently established workload IDs and fingerprint references when
+  available.
+- `normalize_json_value(value)`, `serialize_evaluation_report(report)`, and
+  `fingerprint_evaluation_report(report)` copy values into JSON types, encode
+  the payload deterministically, and compute SHA-256 of those bytes.
+- `verify_artifact_integrity(repository_root, artifact_root, references, expected)`
+  takes an exact trusted path allowlist. References carry repository-relative
+  paths and an explicit raw-file or canonical-JSON hash kind. The verifier
+  checks path containment, digest format and value, and raw file sizes when
+  supplied.
+
+Retrieval, citation, and diagnostic applicability is declared separately.
+Applicable sections carry metric summaries. A non-applicable section carries
+`applicable: false`, a nonempty reason, and null metrics. For B1, retrieval,
+citation, and diagnostic metrics are non-applicable, retrieval calls are a
+protocol-derived observed zero, and pipeline timing is missing. Undefined
+statistics retain null values within applicable sections. Retrieval
+observation counts and classification success counts have independent
+denominators.
+
+Validation checks exact workload order and unique IDs, referenced prompt,
+dataset and pilot fingerprints, count partitions and cross-evaluator
+agreement, resource observation populations and totals, latency and session
+counts, retrieval depth and scope bounds, citation population and eligibility,
+and diagnostic counts and exclusions. Counts and identifiers compare
+exactly. Floating-point comparison uses `1e-12` relative and absolute
+tolerances. Aggregate validation checks internal consistency. Historical
+replay also checks selected attempt indices against the frozen raw rows and
+against the classification, retrieval, and resource selections.
+
+Schema `1.1` adds `metadata.retrieval_configuration` and
+`provenance.evaluation_source`. The historical adapter preserves the
+published model and retrieval configurations, report timestamps, and
+session source and environment metadata. The four historical configurations
+retain Gemini's explicit B1 temperature and omitted B2 temperature, and
+Qwen's 256-token B1 and 512-token B2 generation limits. Historical unknown
+source revisions remain unknown. Evaluation provenance uses the existing
+preflight utility and identifies the observed Git HEAD and dirty state, a
+verified source manifest, or an unknown source. Source context can affect
+the fingerprint. Volatile build timestamps and machine-specific absolute
+paths are omitted. A reader that enforces the prototype's `1.0` version
+needs to recognize `1.1`.
+
+The internal serialization convention uses UTF-8, unescaped Unicode,
+sorted keys, compact separators, and `allow_nan=False`. It converts
+tuples, supported NumPy arrays and scalar types to JSON types, and
+`pandas.NA` to null. NumPy floating scalars use native Python float
+precision. Non-finite numbers, non-string keys, and unsupported objects
+raise errors. JSON round-trips and insertion-order independence are tested.
+The report manifest holds the byte size and SHA-256 outside the payload.
+Artifact digests, prompt and pilot fingerprints, and report fingerprints
+serve distinct purposes. The notebook keeps reports and manifests in memory.
+
+### Historical replay and fingerprints
+
+All four reports matched the frozen metrics. The workload covers 120
+experiment-record pairs across the same 30 development claims, with 123 raw
+attempts, 119 final valid predictions, 76 correct predictions, four failed
+attempts, three recoveries, one unresolved attempted record, and seven
+historical sessions. The replay verified ten artifact references covering
+nine unique files, all nine raw hashes, and three separate canonical B2
+hashes. It used cached pinned gold and performed zero new model or retrieval
+calls. The historical configurations and repeated pilot workload limit
+comparative claims. Citation validity measures the recorded ID contract.
+
+The first local prototype replay exposed a 62-character B2 Gemini raw digest
+in U8. The checkpoint bytes matched commit `69dc025` and the canonical
+checkpoint digest matched the published evaluation. The notebook reference
+had omitted two characters and was corrected to
+`c0d1be70a2084f6bf16e136ccb9167aaee8bc2b538b0873ff74f08cd599d3d94`.
+The corrected prototype matched all four observed Molab sizes and digests
+exactly. Projecting the shared reports onto the prototype's fields and
+version reproduced its exact bytes. The full refactored fingerprints below
+include the two new fields and the observed dirty evaluation checkout at
+`69dc025`.
+
+| Experiment | Prototype bytes | Prototype SHA-256 | Schema 1.1 bytes | Schema 1.1 SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| B1 Gemini | 9334 | `ccf1ae72e0ee89eb1ed8f512192b4a1f0b7578e8696c786026e71b5acb47a955` | 9464 | `aaf0d267e3ca20751b3e039c706a180c6ec1d3e45ed5934aebabb920f64001b8` |
+| B1 Qwen | 8682 | `a6e3dded7574c394e1aa0b9526cb4300913d3ee981eb7dbec753162f90f20353` | 8812 | `9bd8990f298740813c54a496dec336fdec9b396862ad6ced00467a7cd1fe719f` |
+| B2 Gemini | 12607 | `80afc42eb7448e683e371f746c56fff95de14a86545b2f929682ba01854b0c79` | 12920 | `d9efaaf30ed2f565d4e2556db9849ebf16de41a333e11aac3d5cc85c32da99c2` |
+| B2 Qwen | 11493 | `ba783f85b6f71cca87c5a64631d03ae1b07a88be0075dbf400f4934aad8cd695` | 11806 | `f1feb5af46c76998b18996817cec5f3f52bcaf60ff46c01cae285eb2563335d1` |
+
+| Command or check | Result | Exit code |
+| --- | --- | ---: |
+| `python -m pytest -q --tb=short tests/test_reporting.py` | 55 passed, including validation under `python -O` | 0 |
+| `python -m pytest -q --tb=short` | 230 baseline tests and 285 after refactor | 0 / 0 |
+| `python -m marimo check --strict notebooks/06_evaluation.py` | Passed before and after refactor | 0 / 0 |
+| Offline `app.run()` with all four equivalence flags asserted | Passed for the corrected prototype and the shared report | 0 / 0 |
+| `git diff --exit-code 69dc025 -- experiments/results` | Tracked artifacts match the phase baseline | 0 |
+
 ## Source snapshot workflow for future runs
 
 1. Use the local Git repository as the source of truth. Make Codex edits in

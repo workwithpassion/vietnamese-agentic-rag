@@ -3,6 +3,7 @@
 # dependencies = [
 #     "datasets",
 #     "marimo>=0.26.1",
+#     "numpy",
 #     "pandas",
 #     "pydantic",
 #     "scikit-learn",
@@ -224,8 +225,12 @@ def _():
     ):
         if Path(_module.__file__).resolve() != (evaluation_root / _relative).resolve():
             raise ImportError(f"Wrong source for {_module.__name__}. Check the root and restart the kernel.")
-
-    return classification_metrics, eval_dataset, eval_preflight, evaluation_root
+    return (
+        classification_metrics,
+        eval_dataset,
+        eval_preflight,
+        evaluation_root,
+    )
 
 
 @app.cell
@@ -316,10 +321,13 @@ def _(evaluation_root):
         _method, _provider = _name.split("_")
         assert all(row["method"] == _method and row["provider"] == _provider.lower() for row in _rows)
         print(_name, len(_rows))
-
     return (
-        historical_attempts, history_b1_gemini, history_b1_qwen, history_b2_gemini,
-        history_b2_qwen, history_b2_reference,
+        historical_attempts,
+        history_b1_gemini,
+        history_b1_qwen,
+        history_b2_gemini,
+        history_b2_qwen,
+        history_b2_reference,
     )
 
 
@@ -385,7 +393,10 @@ def _(
 
     print("Pinned dataset revision, fingerprints, and ordered pilot IDs: MATCH")
     print(history_pilot_gold["verdict"].value_counts())
-    return (history_pilot_gold,)
+    historical_dataset_fingerprints = {
+        "B1": _b1_fingerprints, "B2": _b2_fingerprints, "pilot": _pilot_hash,
+    }
+    return historical_dataset_fingerprints, history_pilot_gold
 
 
 @app.cell
@@ -669,7 +680,13 @@ def _(evaluation_root, pd):
     ].to_string(index=False))
     print()
     print(pd.DataFrame(retrieval_existing_summary).to_string(index=False))
-    return citation_metrics, diagnostics, retrieval_demo_gold, retrieval_demo_predictions, retrieval_metrics
+    return (
+        citation_metrics,
+        diagnostics,
+        retrieval_demo_gold,
+        retrieval_demo_predictions,
+        retrieval_metrics,
+    )
 
 
 @app.cell
@@ -780,8 +797,13 @@ def _(pd, retrieval_diagnostic_summary):
 
 @app.cell
 def _(
-    historical_attempts, historical_selected, history_b2_gemini, history_b2_qwen,
-    history_b2_reference, history_pilot_gold, pd,
+    historical_attempts,
+    historical_selected,
+    history_b2_gemini,
+    history_b2_qwen,
+    history_b2_reference,
+    history_pilot_gold,
+    pd,
 ):
     # R10 - Project the raw row selected by classification into retrieval and citation inputs
     def normalize_b2_attempts(raw_attempts, selected, top_k):
@@ -824,7 +846,14 @@ def _(
 
 
 @app.cell
-def _(b2_retrieval_top_k, b2_selected_inputs, citation_metrics, history_pilot_gold, pd, retrieval_metrics):
+def _(
+    b2_retrieval_top_k,
+    b2_selected_inputs,
+    citation_metrics,
+    history_pilot_gold,
+    pd,
+    retrieval_metrics,
+):
     # R11 - Historical retrieval and citation metrics
     b2_retrieval_frames = {}
     b2_retrieval_scopes = {}
@@ -842,11 +871,23 @@ def _(b2_retrieval_top_k, b2_selected_inputs, citation_metrics, history_pilot_go
 
     print(pd.DataFrame({name: scopes["all_dev"] for name, scopes in b2_retrieval_scopes.items()}).to_string())
     print(pd.DataFrame(b2_citation_summaries).to_string())
-    return b2_citation_frames, b2_citation_summaries, b2_retrieval_frames, b2_retrieval_scopes
+    return (
+        b2_citation_frames,
+        b2_citation_summaries,
+        b2_retrieval_frames,
+        b2_retrieval_scopes,
+    )
 
 
 @app.cell
-def _(b2_retrieval_frames, classification_metrics, diagnostics, historical_selected, history_pilot_gold, pd):
+def _(
+    b2_retrieval_frames,
+    classification_metrics,
+    diagnostics,
+    historical_selected,
+    history_pilot_gold,
+    pd,
+):
     # R12 - Historical diagnostics
     b2_diagnostic_frames = {}
     b2_diagnostic_summaries = {}
@@ -866,8 +907,15 @@ def _(b2_retrieval_frames, classification_metrics, diagnostics, historical_selec
 
 @app.cell
 def _(
-    b2_citation_frames, b2_citation_summaries, b2_diagnostic_frames, b2_diagnostic_summaries,
-    b2_retrieval_frames, b2_retrieval_scopes, historical_attempts, history_b2_reference, pd,
+    b2_citation_frames,
+    b2_citation_summaries,
+    b2_diagnostic_frames,
+    b2_diagnostic_summaries,
+    b2_retrieval_frames,
+    b2_retrieval_scopes,
+    historical_attempts,
+    history_b2_reference,
+    pd,
 ):
     # R13 - Compare published aggregates and verify newly derived metrics independently
     from math import isclose as retrieval_isclose
@@ -1184,7 +1232,13 @@ def _(historical_selected, pd, resource_history_frames, resource_metrics):
 
 
 @app.cell
-def _(history_pilot_gold, pd, reliability_metrics, resource_history_frames, resource_history_selected):
+def _(
+    history_pilot_gold,
+    pd,
+    reliability_metrics,
+    resource_history_frames,
+    resource_history_selected,
+):
     # C16 - Historical reliability
     resource_history_reliability = {}
     for _name, _frame in resource_history_frames.items():
@@ -1200,7 +1254,12 @@ def _(history_pilot_gold, pd, reliability_metrics, resource_history_frames, reso
 
 
 @app.cell
-def _(pd, resource_history_frames, resource_history_selected, resource_metrics):
+def _(
+    pd,
+    resource_history_frames,
+    resource_history_selected,
+    resource_metrics,
+):
     # C17 - Historical latency distributions
     resource_history_latency = {}
     for _name, _frame in resource_history_frames.items():
@@ -1217,9 +1276,20 @@ def _(pd, resource_history_frames, resource_history_selected, resource_metrics):
 
 @app.cell
 def _(
-    evaluation_root, historical_attempts, historical_classification, historical_selected,
-    history_b1_gemini, history_b1_qwen, history_b2_gemini, history_b2_qwen, history_b2_reference,
-    pd, resource_history_latency, resource_history_reliability, resource_history_summaries, resource_metrics,
+    evaluation_root,
+    historical_attempts,
+    historical_classification,
+    historical_selected,
+    history_b1_gemini,
+    history_b1_qwen,
+    history_b2_gemini,
+    history_b2_qwen,
+    history_b2_reference,
+    pd,
+    resource_history_latency,
+    resource_history_reliability,
+    resource_history_summaries,
+    resource_metrics,
 ):
     # C18 - Verify frozen aggregates, independent raw statistics, and session timing
     import json as _resource_json
@@ -1405,6 +1475,492 @@ def _(
     resource_equivalence_passed = True
     print("Historical Resource Reproduction: PASS")
     return resource_equivalence_passed, resource_history_sessions
+
+
+@app.cell
+def _(evaluation_root, classification_equivalence_passed, retrieval_equivalence_passed, resource_equivalence_passed, historical_classification, resource_history_summaries, resource_history_reliability):
+    # U1 — Evaluator readiness
+    from pathlib import Path as UnifiedPath
+
+    from evaluation import reporting
+
+    if UnifiedPath(reporting.__file__).resolve() != (evaluation_root / "src/evaluation/reporting.py").resolve():
+        raise ImportError("Wrong evaluation.reporting source")
+
+    def unified_require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    unified_require(classification_equivalence_passed and retrieval_equivalence_passed and resource_equivalence_passed, 'Unified evaluation check failed in U1')
+    unified_experiment_names = ("B1_Gemini", "B1_Qwen", "B2_Gemini", "B2_Qwen")
+    unified_require(set(unified_experiment_names) == set(historical_classification) == set(resource_history_summaries) == set(resource_history_reliability), 'Unified evaluation check failed in U1')
+    for _name in unified_experiment_names:
+        print(f"{_name}: READY")
+    print("\nEvaluator Readiness: PASS")
+    return reporting, unified_experiment_names, unified_require
+
+
+@app.cell
+def _(unified_experiment_names, historical_classification, resource_history_summaries, resource_history_reliability, pd):
+    # U2 — Unified comparison summary
+    unified_summary_rows = []
+    for _name in unified_experiment_names:
+        _c = historical_classification[_name]
+        _r = resource_history_summaries[_name]
+        _s = resource_history_reliability[_name]
+        unified_summary_rows.append({
+            "experiment": _name, "planned": _s["planned"], "valid_predictions": _s["final_valid_predictions"],
+            "accuracy_valid": _c["valid_only_accuracy"], "accuracy_planned": _c["correct_over_planned"],
+            "macro_f1_valid": _c["valid_only_macro_f1"], "total_attempts": _s["total_attempts"],
+            "failed_attempts": _s["failed_attempts"], "final_completion": _s["final_completion_rate"],
+            "recorded_total_tokens": _r["total_tokens"]["recorded_total"],
+            "token_observation_rate": _r["total_tokens"]["observation_rate"],
+            "mean_tokens_valid": _r["total_tokens"]["mean_per_valid_prediction"],
+            "total_retrieval_calls": _r["retrieval_calls"]["recorded_total"],
+            "total_generation_calls": _r["generation_calls"]["recorded_total"],
+        })
+    unified_summary_frame = pd.DataFrame(unified_summary_rows)
+    print(unified_summary_frame.T.to_string(header=False))
+    return (unified_summary_frame,)
+
+
+@app.cell
+def _(unified_experiment_names, unified_summary_frame, b2_retrieval_scopes, b2_citation_summaries, b2_diagnostic_summaries, pd):
+    # U3 — Metric applicability
+    unified_retrieval_rows = []
+    for _name in unified_experiment_names:
+        _applicable = _name in b2_retrieval_scopes
+        _row = {"experiment": _name, "retrieval_applicable": _applicable}
+        if _applicable:
+            _r = b2_retrieval_scopes[_name]["all_dev"]
+            _c = b2_citation_summaries[_name]
+            _d = b2_diagnostic_summaries[_name]
+            _row.update({key: _r[key] for key in ("hit@1", "hit@3", "hit@5", "mrr@5")})
+            _row.update({"citation_valid_rate": _c["citation_valid_rate"],
+                         "source_citation_hit_rate": _c["source_citation_hit_rate"],
+                         "accuracy_given_source_hit": _d["conditional_accuracy"]["hit"]["accuracy"]})
+        else:
+            _row.update(dict.fromkeys(("hit@1", "hit@3", "hit@5", "mrr@5", "citation_valid_rate",
+                                        "source_citation_hit_rate", "accuracy_given_source_hit")))
+        unified_retrieval_rows.append(_row)
+    unified_retrieval_frame = pd.DataFrame(unified_retrieval_rows)
+    unified_comparison_frame = unified_summary_frame.merge(unified_retrieval_frame, on="experiment", how="left", validate="one_to_one")
+    print(unified_retrieval_frame.to_string(index=False))
+    return (unified_comparison_frame,)
+
+
+@app.cell
+def _(unified_require, unified_experiment_names, history_b1_gemini, history_b1_qwen, history_b2_reference, history_b2_gemini, history_b2_qwen):
+    # U4 — Historical experiment metadata
+    import json as _metadata_json
+    from hashlib import sha256 as _prompt_sha256
+
+    unified_metadata = {}
+    unified_prompt_fingerprints = {}
+    for _source in (history_b1_gemini, history_b1_qwen, history_b2_reference, history_b2_gemini, history_b2_qwen):
+        _digest = _prompt_sha256(_metadata_json.dumps(_source["prompt"], ensure_ascii=False, sort_keys=True).encode())
+        unified_require(_digest.hexdigest() == _source["prompt_sha256"], "Frozen prompt fingerprint mismatch")
+    for _name in unified_experiment_names:
+        _method, _provider_name = _name.split("_")
+        _provider = _provider_name.lower()
+        if _method == "B1":
+            _report = history_b1_gemini if _provider == "gemini" else history_b1_qwen
+            _model_config = _report["model_configuration"]
+            _pilot_ids = _report["sampling"]["record_ids"]
+            _fingerprint = _report["sampling"]["fingerprint"]
+            _split = _report["split"]
+            _depth = None
+        else:
+            _report = history_b2_reference
+            _model_config = _report["backbones"][_provider]["model_configuration"]
+            _pilot_ids = _report["pilot_record_ids"]
+            _fingerprint = _report["pilot_fingerprint"]
+            _split = _report["experiment_configuration"]["split"]
+            _depth = _report["experiment_configuration"]["top_k"]
+        unified_metadata[_name] = {
+            "experiment": _name, "method": _method, "provider": _provider,
+            "dataset_id": _report["dataset_id"], "dataset_revision": _report["dataset_revision"],
+            "dataset_fingerprints": _report["dataset_fingerprints"], "split": _split,
+            "planned_samples": len(_pilot_ids), "pilot_record_ids": _pilot_ids,
+            "pilot_fingerprint": _fingerprint, "model_configuration": _model_config,
+            "prompt_sha256": _report["prompt_sha256"], "retrieval_depth": _depth,
+            "historical_report_generated_at_utc": _report["generated_at_utc"],
+            "historical_report_kind": _report.get("report_kind"),
+            "historical_run_type": _report.get("run_type"),
+            "evaluation_scope": "historical_development_pilot",
+            "result_status": _report.get("result_status", "preliminary_pilot_only"),
+            "retrieval_configuration": _report.get("retrieval_configuration"),
+        }
+        unified_prompt_fingerprints[_name] = _prompt_sha256(
+            _metadata_json.dumps(_report["prompt"], ensure_ascii=False, sort_keys=True).encode()
+        ).hexdigest()
+        print(_name, "| model:", _model_config["model"], "| split:", _split,
+              "| samples:", len(_pilot_ids), "| retrieval depth:", _depth)
+    print("\nExperiment Metadata: PASS")
+    return unified_metadata, unified_prompt_fingerprints
+
+
+@app.cell
+def _(
+    unified_metadata, evaluation_root, eval_preflight, history_b1_gemini,
+    history_b1_qwen, history_b2_reference, resource_history_sessions, unified_require,
+):
+    # U5 - Frozen artifact references and separate evaluation provenance
+    unified_artifact_paths = {
+        "B1_Gemini": [
+            "b1/gemini/b1_gemini_consolidated_historical.json",
+            "b1/gemini/b1_gemini_dev_20261213T073956860076Z.json",
+            "b1/gemini/b1_gemini_predictions_20261213T073956860076Z.jsonl",
+            "b1/gemini/b1_gemini_resume_recovered.json",
+        ],
+        "B1_Qwen": [
+            "b1/qwen/b1_qwen_dev_20261213T085335345309Z.json",
+            "b1/qwen/b1_qwen_predictions_20261213T085335345309Z.jsonl",
+        ],
+        "B2_Gemini": ["b2/b2_gemini_checkpoint_complete.json", "b2/b2_dev_pilot_evaluation_20261213T130312839572Z.json"],
+        "B2_Qwen": ["b2/b2_qwen_checkpoint_complete.json", "b2/b2_dev_pilot_evaluation_20261213T130312839572Z.json"],
+    }
+    _frozen_hashes = {
+        "b1/gemini/b1_gemini_consolidated_historical.json": ("25607dde83c7f8193c6563119722074c902d8fed5c2016ae5675ec232b9e0207", 47285),
+        "b1/gemini/b1_gemini_dev_20261213T073956860076Z.json": ("d88c7fc8098a46128de97dc11c753e9fbb07bacf3cb47f6c82ad379cf83c42f6", 5232),
+        "b1/gemini/b1_gemini_predictions_20261213T073956860076Z.jsonl": ("67b7559b1135611baa95fe92a8c034902063e4d397ecd55cc8cd588c82c6222c", 14155),
+        "b1/gemini/b1_gemini_resume_recovered.json": ("a8cb781dac869ff60e11bc23c3f04250dd1af5f4752ac69753560fcd69b0ff6b", 17969),
+        "b1/qwen/b1_qwen_dev_20261213T085335345309Z.json": ("e022de7884600eb5ff2711d76f8bcd6128802e21cd5240d2621121252fba3e85", 5538),
+        "b1/qwen/b1_qwen_predictions_20261213T085335345309Z.jsonl": ("e9f37613e506a4f49de9893b218a16798c16d390adcc5b5b070a98c2695b582d", 30518),
+        "b2/b2_gemini_checkpoint_complete.json": ("c0d1be70a2084f6bf16e136ccb9167aaee8bc2b538b0873ff74f08cd599d3d94", 327569),
+        "b2/b2_qwen_checkpoint_complete.json": ("a342f5d5c79cc733e49f0c98dbc0d6e18910314a0d8206c2cdc06a979667f98b", 103337),
+        "b2/b2_dev_pilot_evaluation_20261213T130312839572Z.json": ("d89446763390c9465e96f8c41f23f36fb5fe11e53cabd8cdf86c3b8f727564bf", 60058),
+    }
+    unified_expected_artifacts = {
+        "experiments/results/" + name: {
+            "sha256": digest, "size_bytes": size, "hash_kind": "raw_file_sha256",
+        }
+        for name, (digest, size) in _frozen_hashes.items()
+    }
+    _evaluation_source = eval_preflight.source_info(evaluation_root, manual_sha=None)
+    unified_provenance = {}
+    for _name, _meta in unified_metadata.items():
+        _paths = ["experiments/results/" + path for path in unified_artifact_paths[_name]]
+        _artifacts = [{"path": path, **unified_expected_artifacts[path]} for path in _paths]
+        if _name == "B1_Gemini":
+            _sessions = history_b1_gemini["sessions"]
+        elif _name == "B1_Qwen":
+            _sessions = [{"source": history_b1_qwen.get("source"), "environment": history_b1_qwen.get("environment")}]
+        else:
+            _sessions = history_b2_reference["backbones"][_meta["provider"]]["sessions"]
+        unified_require(len(_sessions) == resource_history_sessions[_name]["session_count"], "Session count mismatch")
+        unified_provenance[_name] = {
+            "artifacts": _artifacts, "historical_sessions": _sessions,
+            "evaluation_source": _evaluation_source, "evaluation_mode": "historical_offline_replay",
+            "new_inference_calls": 0, "new_retrieval_calls": 0,
+        }
+        print(_name, "| artifacts:", len(_artifacts), "| sessions:", len(_sessions))
+    return unified_expected_artifacts, unified_provenance
+
+
+@app.cell
+def _(unified_require, reporting, history_pilot_gold, historical_dataset_fingerprints, unified_prompt_fingerprints, unified_metadata, unified_provenance, historical_classification, b2_retrieval_scopes, b2_citation_summaries, b2_diagnostic_summaries, resource_history_summaries, resource_history_latency, resource_history_sessions, resource_history_reliability):
+    # U6 — Assemble reports
+    unified_reports = {}
+    for _name, _metadata in unified_metadata.items():
+        _applicable = _metadata["method"] == "B2"
+        _latency = {
+            (field, scope): summary for (experiment, field, scope), summary in resource_history_latency.items()
+            if experiment == _name
+        }
+        _limitations = ["development_pilot_only", "same_30_claims_across_experiments", "not_a_matched_formal_benchmark"]
+        if _applicable:
+            _retrieval = {"applicable": True, "reason": None, "retrieval_depth": _metadata["retrieval_depth"], "metrics": b2_retrieval_scopes[_name]}
+            _citation = {"applicable": True, "reason": None, "metrics": b2_citation_summaries[_name]}
+            _diagnostics = {"applicable": True, "reason": None, "metrics": b2_diagnostic_summaries[_name]}
+            _limitations.extend(["source_hit_is_not_evidence_sufficiency", "citation_validity_is_not_semantic_grounding", "single_ranking_evaluation_only"])
+        else:
+            _retrieval = {"applicable": False, "reason": "method_has_no_retrieval", "retrieval_depth": None, "metrics": None}
+            _citation = {"applicable": False, "reason": "method_has_no_evidence_citations", "metrics": None}
+            _diagnostics = {"applicable": False, "reason": "method_has_no_retrieval", "metrics": None}
+            _limitations.extend(["retrieval_not_applicable", "call_counts_derived_from_method_contract", "pipeline_latency_not_recorded"])
+        if resource_history_summaries[_name]["total_tokens"]["missing_count"] > 0:
+            _limitations.append("incomplete_token_observations")
+        if resource_history_reliability[_name]["unresolved_attempted"] > 0:
+            _limitations.append("unresolved_inference_records")
+        if resource_history_sessions[_name]["batch_seconds"]["missing_count"] > 0:
+            _limitations.append("incomplete_session_batch_observations")
+        unified_reports[_name] = reporting.build_evaluation_report(
+            metadata=_metadata, workload_ids=history_pilot_gold["record_id"].tolist(),
+            fingerprint_references={
+                "dataset_fingerprints": historical_dataset_fingerprints[_metadata["method"]],
+                "pilot_fingerprint": historical_dataset_fingerprints["pilot"],
+                "prompt_sha256": unified_prompt_fingerprints[_name],
+            },
+            classification=historical_classification[_name], retrieval=_retrieval,
+            citation=_citation, diagnostics=_diagnostics,
+            attempt_level=resource_history_summaries[_name], latency_distribution=_latency,
+            session_level=resource_history_sessions[_name], reliability=resource_history_reliability[_name],
+            provenance=unified_provenance[_name], limitations=_limitations,
+        )
+    for _name, _report in unified_reports.items():
+        print(_name, "| sections:", len(_report), "| retrieval:", _report["retrieval"]["applicable"],
+              "| valid predictions:", _report["reliability"]["final_valid_predictions"])
+    unified_require(len(unified_reports) == 4, 'Unified evaluation check failed in U6')
+    print("\nUnified reports constructed:", len(unified_reports))
+    return (unified_reports,)
+
+
+@app.cell
+def _(
+    reporting, unified_reports, history_pilot_gold, historical_selected, historical_attempts,
+    resource_history_selected, unified_require, pd,
+):
+    # U7 - Cross-evaluator consistency and record-level selection identity
+    _workload = history_pilot_gold["record_id"].tolist()
+    _fields = ("record_id", "attempt_index", "status", "predicted_verdict", "valid")
+    for _name, _report in unified_reports.items():
+        reporting.validate_evaluation_report(_report, workload_ids=_workload)
+        _selected = historical_selected[_name]
+        _raw = historical_attempts[_name]
+        _indices = set()
+        for _row in _selected.itertuples(index=False):
+            _index = _row.attempt_index
+            unified_require(0 < _index <= len(_raw) and _index not in _indices, "Invalid selected attempt index")
+            _indices.add(_index)
+            _attempt = _raw[_index - 1]
+            unified_require(
+                (_attempt["record_id"], _attempt["status"], _attempt.get("predicted_verdict"))
+                == (_row.record_id, _row.status, None if pd.isna(_row.predicted_verdict) else _row.predicted_verdict),
+                "Selected attempt differs from the frozen raw row",
+            )
+        pd.testing.assert_frame_equal(
+            _selected[list(_fields)].reset_index(drop=True),
+            resource_history_selected[_name][list(_fields)].reset_index(drop=True),
+            check_exact=True, check_dtype=False,
+        )
+        print(f"{_name}: CONSISTENT")
+    unified_consistency_passed = True
+    return (unified_consistency_passed,)
+
+
+@app.cell
+def _(reporting, unified_reports, evaluation_root, unified_expected_artifacts, unified_require, history_b2_reference):
+    # U8 - Verify frozen raw file hashes and the separately published B2 JSON hashes
+    _references = {}
+    _reference_count = 0
+    for _report in unified_reports.values():
+        for _artifact in _report["provenance"]["artifacts"]:
+            _path = _artifact["path"]
+            unified_require(_path not in _references or _references[_path] == _artifact, "Conflicting artifact references")
+            _references[_path] = _artifact
+            _reference_count += 1
+    _verified = reporting.verify_artifact_integrity(
+        evaluation_root, "experiments/results", list(_references.values()), unified_expected_artifacts,
+    )
+    unified_require(_reference_count == 10 and len(_verified) == 9, "Historical artifact count mismatch")
+    _canonical_hashes = {
+        "experiments/results/b2/" + item["artifact"]["filename"]: item["artifact"]["canonical_sha256"]
+        for item in history_b2_reference["backbones"].values()
+    }
+    _canonical_hashes["experiments/results/b2/b2_dev_pilot_evaluation_20261213T130312839572Z.json"] = (
+        "0331f7bba34e521ffc6961d73d0f3d8fe8ea30b27170a260ebe28e509c268159"
+    )
+    _canonical = {
+        path: {"sha256": digest, "hash_kind": "canonical_json_sha256"} for path, digest in _canonical_hashes.items()
+    }
+    reporting.verify_artifact_integrity(
+        evaluation_root, "experiments/results/b2", [{"path": path, **ref} for path, ref in _canonical.items()], _canonical,
+    )
+    unified_integrity_passed = True
+    print(f"Artifact integrity verified for {len(_verified)} unique files and {len(_canonical)} canonical digests")
+    return (unified_integrity_passed,)
+
+
+@app.cell
+def _(unified_require, unified_reports, reporting):
+    # U9 — Negative validation tests
+    from copy import deepcopy as _report_copy
+
+    unified_invalid_cases = {}
+    _bad = _report_copy(unified_reports["B2_Gemini"])
+    _bad["classification"]["valid_predictions"] = 29
+    unified_invalid_cases["classification_mismatch"] = _bad
+    _bad = _report_copy(unified_reports["B2_Gemini"])
+    _bad["resources"]["attempt_level"]["total_tokens"]["missing_count"] = 0
+    unified_invalid_cases["resource_accounting_mismatch"] = _bad
+    _bad = _report_copy(unified_reports["B1_Gemini"])
+    _bad["retrieval"]["metrics"] = {"hit@5": 0.0}
+    unified_invalid_cases["invalid_metric_applicability"] = _bad
+    _bad = _report_copy(unified_reports["B2_Qwen"])
+    _bad["diagnostics"]["metrics"]["group_counts"]["hit_correct"] += 1
+    unified_invalid_cases["diagnostic_population_mismatch"] = _bad
+    unified_negative_results = {}
+    for _case, _invalid in unified_invalid_cases.items():
+        try:
+            reporting.validate_evaluation_report(_invalid)
+        except (ValueError, TypeError):
+            unified_negative_results[_case] = True
+            print(f"{_case}: CORRECTLY REJECTED")
+        else:
+            unified_negative_results[_case] = False
+            print(f"{_case}: INCORRECTLY ACCEPTED")
+    unified_require(all(unified_negative_results.values()), 'Unified evaluation check failed in U9')
+    unified_negative_checks_passed = True
+    print("\nNegative Validation Tests: PASS")
+    return (unified_negative_checks_passed,)
+
+
+@app.cell
+def _(pd, reporting):
+    # U10 - JSON normalization
+    import numpy as unified_np
+
+    unified_normalization_demo = {
+        "count": unified_np.int64(30), "accuracy": unified_np.float64(0.75),
+        "applicable": unified_np.bool_(True), "missing": None, "pandas_missing": pd.NA,
+        "labels": ("SUPPORTED", "REFUTED", "NEI"),
+        "confusion_matrix": unified_np.array([[8, 1, 1], [2, 7, 1], [1, 2, 7]]),
+    }
+    unified_normalized_demo = reporting.normalize_json_value(unified_normalization_demo)
+    for _key, _value in unified_normalized_demo.items():
+        print(_key, "| value:", _value, "| type:", type(_value).__name__)
+
+
+@app.cell
+def _(unified_require, reporting):
+    # U11 - Deterministic serialization
+    _a = {"accuracy": 0.75, "planned": 30}
+    _b = {"planned": 30, "accuracy": 0.75}
+    unified_require(reporting.serialize_evaluation_report(_a) == reporting.serialize_evaluation_report(_b), 'Unified evaluation check failed in U11')
+    unified_require(reporting.fingerprint_evaluation_report(_a) == reporting.fingerprint_evaluation_report(_b), 'Unified evaluation check failed in U11')
+    print("Deterministic JSON:", reporting.serialize_evaluation_report(_a).decode("utf-8"))
+
+
+@app.cell
+def _(unified_require, unified_reports, unified_consistency_passed, unified_integrity_passed, unified_negative_checks_passed, reporting):
+    # U12 — Serialize reports
+    unified_require(unified_consistency_passed and unified_integrity_passed and unified_negative_checks_passed, 'Unified evaluation check failed in U12')
+    unified_serialized_reports = {}
+    unified_report_manifest = {}
+    for _name, _report in unified_reports.items():
+        _normalized = reporting.normalize_json_value(_report)
+        reporting.validate_evaluation_report(_normalized)
+        _serialized = reporting.serialize_evaluation_report(_normalized)
+        _fingerprint = reporting.fingerprint_evaluation_report(_normalized)
+        unified_serialized_reports[_name] = _serialized
+        unified_report_manifest[_name] = {"schema_version": _report["schema_version"], "sha256": _fingerprint,
+                                         "size_bytes": len(_serialized), "hash_kind": "canonical_json_sha256"}
+        print(_name, "| bytes:", len(_serialized), "| SHA-256:", _fingerprint)
+    unified_require(len(unified_serialized_reports) == len(unified_report_manifest) == 4, 'Unified evaluation check failed in U12')
+    unified_require(len({item['sha256'] for item in unified_report_manifest.values()}) == 4, 'Unified evaluation check failed in U12')
+    print("\nUnified Report Serialization: PASS")
+    return unified_report_manifest, unified_serialized_reports
+
+
+@app.cell
+def _(unified_require, unified_serialized_reports, unified_reports, reporting, unified_report_manifest):
+    # U13 — JSON round-trip
+    import json as _roundtrip_json
+
+    unified_roundtrip_reports = {}
+    for _name, _serialized in unified_serialized_reports.items():
+        _restored = _roundtrip_json.loads(_serialized)
+        unified_require(_restored == reporting.normalize_json_value(unified_reports[_name]), 'Unified evaluation check failed in U13')
+        reporting.validate_evaluation_report(_restored)
+        _reserialized = reporting.serialize_evaluation_report(_restored)
+        unified_require(_reserialized == _serialized, 'Unified evaluation check failed in U13')
+        unified_require(reporting.fingerprint_evaluation_report(_restored) == unified_report_manifest[_name]['sha256'], 'Unified evaluation check failed in U13')
+        unified_roundtrip_reports[_name] = _restored
+        print(f"{_name}: ROUND-TRIP MATCH")
+    unified_roundtrip_passed = True
+    print("\nJSON Round-trip Validation: PASS")
+    return unified_roundtrip_passed, unified_roundtrip_reports
+
+
+@app.cell
+def _(unified_require, reporting):
+    # U14 — Serialization negative tests
+    unified_invalid_json_cases = {
+        "nan_value": {"accuracy": float("nan")},
+        "positive_infinity": {"latency": float("inf")},
+        "negative_infinity": {"latency": float("-inf")},
+        "tuple_key": {("B2_Gemini", "latency"): 0.75},
+        "unsupported_set": {"labels": {"SUPPORTED", "NEI"}},
+    }
+    unified_serialization_test_results = {}
+    for _case, _invalid in unified_invalid_json_cases.items():
+        try:
+            reporting.serialize_evaluation_report(_invalid)
+        except (TypeError, ValueError):
+            unified_serialization_test_results[_case] = True
+            print(f"{_case}: CORRECTLY REJECTED")
+        else:
+            unified_serialization_test_results[_case] = False
+            print(f"{_case}: INCORRECTLY ACCEPTED")
+    unified_require(all(unified_serialization_test_results.values()), 'Unified evaluation check failed in U14')
+    unified_serialization_checks_passed = True
+    print("\nSerialization Negative Tests: PASS")
+    return (unified_serialization_checks_passed,)
+
+
+@app.cell
+def _(unified_require, classification_equivalence_passed, retrieval_equivalence_passed, resource_equivalence_passed, unified_consistency_passed, unified_integrity_passed, unified_negative_checks_passed, unified_roundtrip_passed, unified_serialization_checks_passed, unified_roundtrip_reports):
+    # U15 — Unified historical reproduction gate
+    unified_verification_gates = {
+        "classification_reproduction": classification_equivalence_passed,
+        "retrieval_reproduction": retrieval_equivalence_passed,
+        "resource_reproduction": resource_equivalence_passed,
+        "report_consistency": unified_consistency_passed,
+        "historical_artifact_integrity": unified_integrity_passed,
+        "negative_validation_tests": unified_negative_checks_passed,
+        "json_roundtrip": unified_roundtrip_passed,
+        "negative_serialization_tests": unified_serialization_checks_passed,
+    }
+    for _gate, _passed in unified_verification_gates.items():
+        print(_gate, ":", "PASS" if _passed else "FAIL")
+    unified_require(all(unified_verification_gates.values()), 'Unified evaluation check failed in U15')
+    for _key, _expected in (("planned", 120), ("total_attempts", 123), ("final_valid_predictions", 119), ("final_correct", 76)):
+        unified_require(sum(report['reliability'][_key] for report in unified_roundtrip_reports.values()) == _expected, 'Unified evaluation check failed in U15')
+    _expected_runs = {
+        "B1_Gemini": (31, 30, 18, 1, .5786561264822135, 7553, 1, 0, 31, None),
+        "B1_Qwen": (30, 29, 13, 1, .4440422322775264, 8186, 0, 0, 30, None),
+        "B2_Gemini": (32, 30, 22, 2, .7111111111111111, 21805, 2, 32, 32, 21/24),
+        "B2_Qwen": (30, 30, 23, 0, .7576913297737096, 21638, 0, 30, 30, 18/22),
+    }
+    from math import isclose as _unified_isclose
+
+    def _rate(actual, expected):
+        unified_require(_unified_isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-12), "Historical rate mismatch")
+
+    unified_require(unified_roundtrip_reports.keys() == _expected_runs.keys(), 'Unified evaluation check failed in U15')
+    for _name, (_attempts, _valid, _correct, _failed, _f1, _tokens, _missing, _retrieval, _generation, _source) in _expected_runs.items():
+        _report = unified_roundtrip_reports[_name]
+        _class = _report["classification"]
+        _reliability = _report["reliability"]
+        _resources = _report["resources"]["attempt_level"]
+        unified_require((_class['planned'], _reliability['total_attempts'], _class['valid_predictions'], _class['correct_predictions'], _reliability['failed_attempts']) == (30, _attempts, _valid, _correct, _failed), 'Unified evaluation check failed in U15')
+        _rate(_class["valid_only_accuracy"], _correct / _valid)
+        _rate(_class["correct_over_planned"], _correct / 30)
+        _rate(_class["valid_only_macro_f1"], _f1)
+        unified_require((_resources['total_tokens']['recorded_total'], _resources['total_tokens']['missing_count'], _resources['retrieval_calls']['recorded_total'], _resources['generation_calls']['recorded_total']) == (_tokens, _missing, _retrieval, _generation), 'Unified evaluation check failed in U15')
+        if _source is None:
+            unified_require(_resources['pipeline_seconds']['recorded_total'] is None, 'Unified evaluation check failed in U15')
+            unified_require(all(not _report[section]['applicable'] for section in ('retrieval', 'citation', 'diagnostics')), 'Unified evaluation check failed in U15')
+        else:
+            _rate(_report["retrieval"]["metrics"]["all_dev"]["hit@5"], 29/30)
+            _rate(_report["retrieval"]["metrics"]["all_dev"]["mrr@5"], 5/6)
+            _rate(_report["citation"]["metrics"]["citation_valid_rate"], 1)
+            _rate(_report["citation"]["metrics"]["source_citation_hit_rate"], _source)
+            _rate(_report["diagnostics"]["metrics"]["conditional_accuracy"]["hit"]["accuracy"], 22/29)
+
+    for _key, _count in (("failed_attempts", 4), ("recovered_records", 3), ("unresolved_attempted", 1)):
+        unified_require(sum(report['reliability'][_key] for report in unified_roundtrip_reports.values()) == _count, 'Unified evaluation check failed in U15')
+    unified_require(sum(len(report['provenance']['historical_sessions']) for report in unified_roundtrip_reports.values()) == 7, 'Unified evaluation check failed in U15')
+    unified_require(len({entry['path'] for report in unified_roundtrip_reports.values() for entry in report['provenance']['artifacts']}) == 9, 'Unified evaluation check failed in U15')
+    _models = {name: report["metadata"]["model_configuration"] for name, report in unified_roundtrip_reports.items()}
+    unified_require(_models['B1_Gemini']['temperature'] == 1, 'Unified evaluation check failed in U15')
+    unified_require('temperature' not in _models['B2_Gemini'], 'Unified evaluation check failed in U15')
+    unified_require(_models['B1_Qwen']['max_new_tokens'] == 256, 'Unified evaluation check failed in U15')
+    unified_require(_models['B2_Qwen']['max_new_tokens'] == 512, 'Unified evaluation check failed in U15')
+    unified_equivalence_passed = True
+    print("\nUnified Historical Reproduction: PASS")
+    return (unified_equivalence_passed,)
 
 
 if __name__ == "__main__":
