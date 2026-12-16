@@ -700,6 +700,108 @@ include the two new fields and the observed dirty evaluation checkout at
 | Offline `app.run()` with all four equivalence flags asserted | Passed for the corrected prototype and the shared report | 0 / 0 |
 | `git diff --exit-code 69dc025 -- experiments/results` | Tracked artifacts match the phase baseline | 0 |
 
+## Phase 1.6.5.6 offline reproduction and freeze
+
+The freeze used the clean, detached source revision
+`ef43e67c9fddfc0f997e838cf794d88d19d13ab6`. Both runs used the committed
+notebook and reporting module in an isolated local checkout and recorded
+Git provenance with `dirty: false`. The working checkout's untracked ZIP
+stayed in place. The replay read the cached ViWikiFC revision
+`0089cbaac1a58458893b11c5cc067c4a37843f8c` with both Hugging Face offline
+flags enabled. Both processes used the same cache and the same project
+interpreter and dependencies.
+
+| Environment | Version |
+| --- | --- |
+| Operating system and Git | Windows 10 build 19045, Git 2.51.0.windows.1 |
+| Python | 3.13.11 |
+| Marimo and pytest | 0.26.1, 9.2.0 |
+| Datasets and Hugging Face Hub | 5.2.0, 2.7.0 |
+| pandas, NumPy, and PyArrow | 3.1.2, 2.5.5, 26.0.1 |
+| scikit-learn, SciPy, and Pydantic | 1.10.0, 1.18.1, 2.14.4 |
+
+Both Python processes returned the four equivalence flags as `True`.
+Experiment identifiers, normalized content, canonical UTF-8 bytes, sizes,
+and SHA-256 digests matched exactly before export. The [frozen manifest](../experiments/results/evaluation/historical_dev_pilot_v1/manifest.json)
+records report schema versions, file sizes, digests, source revision,
+pilot identity, and the historical artifact references. The exported
+files passed shared schema validation and canonical byte comparison on
+readback. The nine historical raw file hashes and three B2 canonical JSON
+hashes matched before replay and again after export.
+
+| Frozen report | Schema | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| [b1_gemini.json](../experiments/results/evaluation/historical_dev_pilot_v1/b1_gemini.json) | 1.1 | 9465 | `b288f36892c1cc50f27e35e609a4d133c73b468c437896ebb859f67557c36d3e` |
+| [b1_qwen.json](../experiments/results/evaluation/historical_dev_pilot_v1/b1_qwen.json) | 1.1 | 8813 | `b56dcb791199e74d9e1ef959b24d1d94cb11402b1c9805599caa344d131eab2d` |
+| [b2_gemini.json](../experiments/results/evaluation/historical_dev_pilot_v1/b2_gemini.json) | 1.1 | 12921 | `967e8470c1b01ed331139a015bee10b2c11a9d9d8ec4061c6a2f689353b6d5e7` |
+| [b2_qwen.json](../experiments/results/evaluation/historical_dev_pilot_v1/b2_qwen.json) | 1.1 | 11807 | `54bde210fbf2213ecf8000da0f83304941c6bcb8225002689305ebfb256ed022` |
+
+The four experiments cover 30 unique development claims and 120
+experiment-record pairs. They contain 123 raw attempts, 119 final valid
+predictions, 76 correct predictions, four failed attempts, three recovered
+records, and one unresolved attempted record. Seven historical sessions
+and ten artifact references cover nine unique historical files.
+
+| Command or check | Result | Exit code |
+| --- | --- | ---: |
+| `git rev-parse HEAD` and `git status --porcelain --untracked-files=normal` in the isolated checkout | Expected SHA and empty status before and after both replays | 0 |
+| `python -m pytest -q --tb=short` | 285 passed, including all ten artifact cases | 0 |
+| `python -m marimo check --strict notebooks/06_evaluation.py` | Passed with a local user-config access warning | 0 |
+| Historical raw and canonical artifact verification | Nine raw and three canonical digests matched | 0 |
+| Two independent offline `app.run()` processes | Four flags passed in each process and all four reports reproduced byte for byte | 0 / 0 |
+| Frozen export and disk readback | Five files written. All four reports matched the manifest, and historical digests matched again. | 0 / 0 |
+| `git diff --exit-code ef43e67 -- experiments/results/b1 experiments/results/b2` | Historical files match the source baseline | 0 |
+
+### Reproduce the freeze
+
+Use a clean checkout at the full source revision above and the project
+environment versions listed here. Keep the historical files in their
+recorded byte form, including the CRLF bytes in the five recovered B1
+files. Git's line-ending conversion can change raw hashes. Use the pinned
+local dataset cache. If the normal cache is read-only, copy the existing
+pinned cache directory to a writable cache and set `HF_DATASETS_CACHE`.
+Run the tests and static check above from the clean source checkout.
+
+In PowerShell, point `FROZEN_REPORTS_DIR` at the published folder in a
+separate checkout. The loop launches two Python processes and checks each
+against the same saved bytes and manifest.
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+$env:HF_DATASETS_OFFLINE = '1'
+$env:VIWIKIFC_REPO_ROOT = (Get-Location).Path
+$env:FROZEN_REPORTS_DIR = '<absolute path to historical_dev_pilot_v1>'
+foreach ($replay in 1..2) {
+    @'
+import hashlib
+import json
+import os
+import runpy
+from pathlib import Path
+
+folder = Path(os.environ["FROZEN_REPORTS_DIR"])
+manifest = json.loads((folder / "manifest.json").read_bytes())
+_, state = runpy.run_path("notebooks/06_evaluation.py")["app"].run()
+for section in ("classification", "retrieval", "resource", "unified"):
+    assert state[f"{section}_equivalence_passed"] is True
+assert state["unified_serialized_reports"].keys() == manifest["reports"].keys()
+for name, entry in manifest["reports"].items():
+    saved = (folder / entry["filename"]).read_bytes()
+    assert state["unified_serialized_reports"][name] == saved
+    assert hashlib.sha256(saved).hexdigest() == entry["sha256"]
+    assert len(saved) == entry["size_bytes"]
+'@ | python -
+    if ($LASTEXITCODE -ne 0) { throw "Offline replay $replay failed" }
+}
+```
+
+The freeze establishes reproducibility of the recorded evaluation with
+the pinned inputs and clean source provenance. It made zero new model or
+retriever calls. The results are preliminary development-pilot measurements
+on repeated claims with historically different configurations. Retrieval and
+citation diagnostics describe recorded outcomes and ID checks. They cannot
+establish semantic grounding or causal effects.
+
 ## Source snapshot workflow for future runs
 
 1. Use the local Git repository as the source of truth. Make Codex edits in
