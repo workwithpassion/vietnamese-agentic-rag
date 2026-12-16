@@ -390,6 +390,109 @@ _, definitions = runpy.run_path("notebooks/06_evaluation.py")["app"].run()
 assert definitions["classification_equivalence_passed"]
 ```
 
+## Phase 1.6.5.3 shared retrieval evaluation
+
+The [legacy BM25 evaluator](../src/evaluation/retrieval_metrics.py) retains
+complete record coverage, the six dev scopes, Hit@1/3/5/10, and MRR@10
+with the original output fields. The new
+`evaluate_retrieval_observations(gold_records, observations, *, retrieval_depth, cutoffs)`
+uses the recorded requested depth. Cutoffs must be distinct positive integers
+within that depth, and returned lists may be shorter. The evaluator validates
+record IDs, gold labels, and ordered, unique retrieved document IDs. An empty
+retrieved list is an observation. A missing observation row retains the
+planned record with an unknown hit outcome.
+
+Hit@K divides the number of sources found at rank K or earlier by the
+observed records in the scope. MRR@K averages the reciprocal of the source
+rank, with a zero contribution for observations without a hit by K.
+All-record scopes include observed records whose gold source is unavailable.
+Available-source scopes require a known source and can also restrict the
+gold verdict. Mean returned documents uses the same observed denominator.
+Each scope reports planned, observed, and unobserved counts. A scope with no
+observations has zero hits and undefined rates. These functions score a
+single recorded ranking per record.
+
+[`evaluate_citations(gold_records, selected)`](../src/evaluation/citation_metrics.py)
+audits the selected verdict and citation IDs with `VerificationResult` and
+`validate_evidence_ids()`. Failed or absent predictions stay unassessed.
+Malformed structured output is recorded separately from a failed ID contract.
+Citation-valid rate divides the number of contract-valid predictions by
+schema-valid candidates that reached the contract check. Valid NEI with
+empty citations stays in this denominator. `total_cited_ids` counts raw
+entries among checked candidates. Mean cited documents counts distinct IDs
+per contract-valid candidate, including valid NEI. Source citation hit rate
+uses contract-valid SUPPORTED and REFUTED predictions with a known source.
+Rates and means with an empty denominator are `None`. The pilot's 100%
+citation-valid rate applies to the selected valid predictions. Citation ID
+matches measure the ID contract and source recovery. Semantic grounding,
+faithfulness, evidence sufficiency, and citation precision and recall require
+separate evaluation.
+
+[`diagnose_retrieval_classification(classification_rows, retrieval_rows)`](../src/evaluation/diagnostics.py)
+retains the full planned workload. Group assignment checks `not_attempted`,
+`unresolved_inference`, `source_unavailable`, and `retrieval_unobserved` in
+that order, then assigns `hit_correct`, `hit_incorrect`, `miss_correct`, or
+`miss_incorrect`. Hit and miss conditional accuracy use valid predictions
+with known sources and observed retrieval. The result reports exclusive
+exclusion counts, keeps excluded rows, and gives `None` for an empty
+conditional group. The groups describe observed outcomes on the historical
+pilots. They cannot establish a causal contribution from retrieval.
+
+### Frozen B2 replay
+
+The [learning notebook](../notebooks/06_evaluation.py) retains 12 classification
+cells and R1–R13. It uses the same selected attempt for classification,
+retrieval, and citation, verifies source module paths, and checks each
+selected index against the original checkpoint rows. It verifies the
+ordered document IDs, recorded ranks and counts, and the Top-5 budget
+against the two checkpoints and the frozen report. The raw attempts remain
+available for later evaluation. Both runs used the pinned cached ViWikiFC
+gold and made zero model or retriever calls. All four classification
+reproductions passed before and after the refactor.
+
+| Published B2 aggregate | Gemini | Qwen |
+| --- | ---: | ---: |
+| Selected records / source available | 30 / 30 | 30 / 30 |
+| Hits@5 / Hit@5, all and available | 29 / 29/30 | 29 / 29/30 |
+| Mean returned documents | 5 | 5 |
+| Citation-valid count / rate | 30 / 1.0 | 30 / 1.0 |
+| Raw cited IDs | 26 | 33 |
+| Hit@5 by gold label (SUPPORTED, REFUTED, NEI) | 10/10, 10/10, 9/10 | 10/10, 10/10, 9/10 |
+
+| Derived from frozen attempts or stored record diagnostics | Gemini | Qwen |
+| --- | ---: | ---: |
+| Raw attempts / selected valid predictions | 32 / 30 | 30 / 30 |
+| Hits@1 / Hits@3 | 22 / 29 | 22 / 29 |
+| Hit@1 / Hit@3 | 22/30 / 29/30 | 22/30 / 29/30 |
+| MRR@1 / MRR@3 / MRR@5 | 22/30, 5/6, 5/6 | 22/30, 5/6, 5/6 |
+| Eligible source citation predictions / source cited | 24 / 21 | 22 / 18 |
+| Source citation hit rate | 21/24 | 18/22 |
+| Mean distinct cited documents per valid prediction | 26/30 | 33/30 |
+| Hit correct / hit incorrect | 22 / 7 | 22 / 7 |
+| Miss correct / miss incorrect | 0 / 1 | 1 / 0 |
+| Accuracy given hit / given miss | 22/29 / 0/1 | 22/29 / 1/1 |
+| Diagnostic exclusions | 0 | 0 |
+
+The replay compared published counts and record IDs exactly, checked
+per-record ranks, retrieval order, citations and correctness, and used
+`1e-12` relative and absolute tolerances for rates. The additional metrics
+were evaluated against the expected values and recomputed independently
+from the frozen record diagnostics where recorded fields supported them.
+
+| Command or check | Result | Exit code |
+| --- | --- | ---: |
+| `python -m pytest -q --tb=short tests/test_retrieval_metrics.py tests/test_citation_metrics.py tests/test_diagnostics.py` | 54 passed, including 50 new cases | 0 |
+| `python -m pytest -q --tb=short` | 207 passed, including the previous 157 | 0 |
+| `python -m marimo check --strict notebooks/06_evaluation.py`, before refactor | One repeated private import alias in the synchronized notebook | 1 |
+| Same Marimo static check, after refactor | Passed | 0 |
+| Offline headless notebook replay before and after | Four classification and two retrieval comparisons passed in each run | 0 / 0 |
+| B1 recovery and B2 canonical SHA-256 verification | 5 B1 and 3 B2 hashes matched | 0 |
+| `git diff --exit-code f433f13 -- experiments/results` | Tracked results match the phase baseline | 0 |
+
+For headless replay, use the cached pinned dataset and the procedure above
+with both `classification_equivalence_passed` and
+`retrieval_equivalence_passed` asserted.
+
 ## Source snapshot workflow for future runs
 
 1. Use the local Git repository as the source of truth. Make Codex edits in
