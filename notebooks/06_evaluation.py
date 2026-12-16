@@ -969,5 +969,443 @@ def _(
     return (retrieval_equivalence_passed,)
 
 
+@app.cell
+def _(pd):
+    # C1 — Token usage accounting
+    resource_demo_attempts = pd.DataFrame([
+        {"record_id": "A", "attempt_index": 1, "status": "error", "predicted_verdict": None, "total_tokens": None},
+        {"record_id": "B", "attempt_index": 2, "status": "ok", "predicted_verdict": "REFUTED", "total_tokens": 800},
+        {"record_id": "C", "attempt_index": 3, "status": "error", "predicted_verdict": None, "total_tokens": 600},
+        {"record_id": "A", "attempt_index": 4, "status": "ok", "predicted_verdict": "SUPPORTED", "total_tokens": 700},
+        {"record_id": "C", "attempt_index": 5, "status": "ok", "predicted_verdict": "NEI", "total_tokens": 900},
+    ])
+    print(resource_demo_attempts.to_string(index=False))
+    return (resource_demo_attempts,)
+
+
+@app.cell
+def _(evaluation_root, resource_demo_attempts):
+    # C2 - Missing-aware resource summary
+    from pathlib import Path as ResourcePath
+
+    from evaluation import reliability_metrics, resource_metrics
+
+    for _module in (resource_metrics, reliability_metrics):
+        _expected = evaluation_root / "src/evaluation" / f"{_module.__name__.split('.')[-1]}.py"
+        if ResourcePath(_module.__file__).resolve() != _expected.resolve():
+            raise ImportError(f"Wrong source for {_module.__name__}. Check the root and restart the kernel.")
+    _, _summary = resource_metrics.evaluate_resources(resource_demo_attempts)
+    resource_demo_summary = _summary["total_tokens"]
+    for _key in ("total_observations", "observed_count", "missing_count", "recorded_total",
+                 "observed_mean", "observation_rate"):
+        print(f"{_key}: {resource_demo_summary[_key]}")
+    return reliability_metrics, resource_demo_summary, resource_metrics
+
+
+@app.cell
+def _(resource_demo_summary):
+    # C3 - Compare all attempts with selected-valid accounting
+    for _key in ("recorded_total", "selected_valid_total", "observed_mean",
+                 "mean_per_valid_prediction", "observed_cost_per_completed_record"):
+        print(f"{_key}: {resource_demo_summary[_key]}")
+
+
+@app.cell
+def _(resource_demo_attempts):
+    # C4 — Simulate call accounting
+    resource_demo_calls = resource_demo_attempts.assign(
+        retrieval_calls=[1, 2, 1, 2, 3],
+        generation_calls=[1, 3, 2, 3, 4],
+    )
+    print(resource_demo_calls[
+        ["record_id", "attempt_index", "status", "retrieval_calls", "generation_calls"]
+    ].to_string(index=False))
+    return (resource_demo_calls,)
+
+
+@app.cell
+def _(pd, resource_demo_calls, resource_metrics):
+    # C5 - Recorded call metrics
+    _, resource_call_summaries = resource_metrics.evaluate_resources(resource_demo_calls)
+    print(pd.DataFrame({
+        _field: resource_call_summaries[_field]
+        for _field in ("retrieval_calls", "generation_calls")
+    }).to_string())
+    return (resource_call_summaries,)
+
+
+@app.cell
+def _(pd, resource_call_summaries):
+    # C6 - Failed-attempt consumption
+    _fields = ("total_tokens", "retrieval_calls", "generation_calls")
+    _metrics = ("failed_recorded_total", "failed_missing_count", "observed_failure_cost_share")
+    print(pd.DataFrame({
+        _field: {key: resource_call_summaries[_field][key] for key in _metrics}
+        for _field in _fields
+    }).to_string())
+
+
+@app.cell
+def _(resource_demo_calls):
+    # C7 — Simulate latency records
+    resource_demo_latency = resource_demo_calls.assign(
+        latency_seconds=[0.4, 1.2, 0.8, 1.0, 1.5],
+        pipeline_seconds=[0.5, 1.4, 0.9, 1.3, 1.8],
+    )
+    print(resource_demo_latency[
+        ["record_id", "attempt_index", "status", "latency_seconds", "pipeline_seconds"]
+    ].to_string(index=False))
+    return (resource_demo_latency,)
+
+
+@app.cell
+def _(pd, resource_demo_latency, resource_metrics):
+    # C8 - Inference latency and pipeline time are separate accounting fields
+    _selected, _summaries = resource_metrics.evaluate_resources(resource_demo_latency)
+    resource_latency_valid = _selected.loc[_selected["valid"]]
+    print(pd.DataFrame({
+        _field: _summaries[_field] for _field in resource_metrics.LATENCY_FIELDS
+    }).to_string())
+    return (resource_latency_valid,)
+
+
+@app.cell
+def _(pd, resource_demo_latency, resource_latency_valid, resource_metrics):
+    # C9 - Linear percentiles by timing field and scope
+    _distribution = {
+        (_field, _scope): resource_metrics.summarize_latency_distribution(_frame[_field])
+        for _field in resource_metrics.LATENCY_FIELDS
+        for _scope, _frame in (("all_attempts", resource_demo_latency), ("selected_valid", resource_latency_valid))
+    }
+    print(pd.DataFrame(_distribution).T.to_string())
+
+
+@app.cell
+def _(pd, reliability_metrics, resource_demo_latency):
+    # C10 - First and final reliability records
+    resource_demo_gold = pd.DataFrame([
+        {"record_id": "A", "verdict": "SUPPORTED"},
+        {"record_id": "B", "verdict": "REFUTED"},
+        {"record_id": "C", "verdict": "NEI"},
+        {"record_id": "D", "verdict": "SUPPORTED"},
+    ])
+    _rows, resource_reliability_summary = reliability_metrics.evaluate_reliability(
+        resource_demo_gold, resource_demo_latency,
+    )
+    print(_rows[[
+        "record_id", "attempted", "first_valid", "first_correct",
+        "final_valid", "final_correct", "recovered",
+    ]].to_string(index=False))
+    return (resource_reliability_summary,)
+
+
+@app.cell
+def _(resource_reliability_summary):
+    # C11 - Reliability counts
+    for _key, _value in resource_reliability_summary.items():
+        if not _key.endswith(("_rate", "_coverage", "_all")):
+            print(f"{_key}: {_value}")
+
+
+@app.cell
+def _(resource_reliability_summary):
+    # C12 - Rates and their denominators
+    for _key, _value in resource_reliability_summary.items():
+        if _key.endswith(("_rate", "_coverage", "_all")):
+            print(f"{_key}: {_value}")
+
+
+@app.cell
+def _(resource_reliability_summary):
+    # C13 — Reliability invariants
+    assert resource_reliability_summary["planned"] == resource_reliability_summary["unique_attempted"] + resource_reliability_summary["not_attempted"]
+    assert resource_reliability_summary["unique_attempted"] == resource_reliability_summary["final_valid_predictions"] + resource_reliability_summary["unresolved_attempted"]
+    assert resource_reliability_summary["final_valid_predictions"] == resource_reliability_summary["first_attempt_success_count"] + resource_reliability_summary["recovered_records"]
+    assert resource_reliability_summary["first_attempt_failed_records"] == resource_reliability_summary["recovered_records"] + resource_reliability_summary["unresolved_attempted"]
+    assert resource_reliability_summary["total_attempts"] == resource_reliability_summary["unique_attempted"] + resource_reliability_summary["additional_attempts"]
+    print("Reliability Invariants: PASS")
+
+
+@app.cell
+def _(historical_attempts, pd, resource_metrics):
+    # C14 — Normalize historical resource records
+    def normalize_resource_history(experiment_name, raw_attempts):
+        rows = []
+        for index, raw in enumerate(raw_attempts, start=1):
+            row = {
+                "record_id": raw["record_id"],
+                "attempt_index": index,
+                "status": raw["status"],
+                "predicted_verdict": raw.get("predicted_verdict"),
+                "error_type": raw.get("error_type"),
+                "error_code": raw.get("error_code"),
+            }
+            for field in resource_metrics.RESOURCE_FIELDS:
+                row[field] = raw.get(field)
+            if experiment_name.startswith("B1_"):
+                row["pipeline_seconds"] = None
+                row["retrieval_calls"] = 0
+                row["generation_calls"] = 1
+                row["call_count_origin"] = "derived_from_method_contract"
+            else:
+                row["call_count_origin"] = "recorded_attempt"
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+    resource_history_frames = {
+        name: normalize_resource_history(name, attempts)
+        for name, attempts in historical_attempts.items()
+    }
+    for _name, _frame in resource_history_frames.items():
+        print(_name, "| attempts:", len(_frame), "| unique records:", _frame["record_id"].nunique())
+    return (resource_history_frames,)
+
+
+@app.cell
+def _(historical_selected, pd, resource_history_frames, resource_metrics):
+    # C15 - Historical attempt accounting and selection identity
+    resource_history_selected = {}
+    resource_history_summaries = {}
+    for _name, _frame in resource_history_frames.items():
+        _selected, _summary = resource_metrics.evaluate_resources(_frame)
+        _columns = ["record_id", "attempt_index", "status", "predicted_verdict", "valid"]
+        pd.testing.assert_frame_equal(
+            _selected[_columns].reset_index(drop=True),
+            historical_selected[_name][_columns].reset_index(drop=True),
+            check_dtype=False,
+            check_exact=True,
+        )
+        resource_history_selected[_name] = _selected
+        resource_history_summaries[_name] = _summary
+    print(pd.DataFrame({
+        name: metrics["total_tokens"] for name, metrics in resource_history_summaries.items()
+    }).to_string())
+    return resource_history_selected, resource_history_summaries
+
+
+@app.cell
+def _(history_pilot_gold, pd, reliability_metrics, resource_history_frames, resource_history_selected):
+    # C16 - Historical reliability
+    resource_history_reliability = {}
+    for _name, _frame in resource_history_frames.items():
+        _rows, _scores = reliability_metrics.evaluate_reliability(history_pilot_gold, _frame)
+        _final = _rows.loc[_rows["attempted"], ["record_id", "final_attempt_index"]]
+        _pairs = set(_final.itertuples(index=False, name=None))
+        assert _pairs == set(resource_history_selected[_name][["record_id", "attempt_index"]].itertuples(
+            index=False, name=None,
+        ))
+        resource_history_reliability[_name] = _scores
+    print(pd.DataFrame(resource_history_reliability).to_string())
+    return (resource_history_reliability,)
+
+
+@app.cell
+def _(pd, resource_history_frames, resource_history_selected, resource_metrics):
+    # C17 - Historical latency distributions
+    resource_history_latency = {}
+    for _name, _frame in resource_history_frames.items():
+        _selected = resource_history_selected[_name]
+        _valid = _selected.loc[_selected["valid"]]
+        for _field in resource_metrics.LATENCY_FIELDS:
+            for _scope, _data in (("all_attempts", _frame), ("selected_valid", _valid)):
+                resource_history_latency[_name, _field, _scope] = (
+                    resource_metrics.summarize_latency_distribution(_data[_field])
+                )
+    print(pd.DataFrame(resource_history_latency).T.to_string())
+    return (resource_history_latency,)
+
+
+@app.cell
+def _(
+    evaluation_root, historical_attempts, historical_classification, historical_selected,
+    history_b1_gemini, history_b1_qwen, history_b2_gemini, history_b2_qwen, history_b2_reference,
+    pd, resource_history_latency, resource_history_reliability, resource_history_summaries, resource_metrics,
+):
+    # C18 - Verify frozen aggregates, independent raw statistics, and session timing
+    import json as _resource_json
+    from math import isclose as _resource_close
+    from statistics import mean
+
+    def _match(actual, expected):
+        if isinstance(expected, float):
+            assert actual is not None and _resource_close(actual, expected, rel_tol=1e-12, abs_tol=1e-12), (actual, expected)
+        else:
+            assert actual == expected, (actual, expected)
+
+    def _verify_usage(summary, reference):
+        for field, frozen in reference.items():
+            for metric, old_field in (
+                ("observed_count", "observed_count"), ("missing_count", "missing_count"),
+                ("recorded_total", "total"), ("observed_mean", "mean"),
+            ):
+                _match(summary[field][metric], frozen[old_field])
+
+    _gemini_dir = evaluation_root / "experiments/results/b1/gemini"
+    _initial = _resource_json.loads((_gemini_dir / "b1_gemini_dev_20261213T073956860076Z.json").read_bytes())
+    _resume = _resource_json.loads((_gemini_dir / "b1_gemini_resume_recovered.json").read_bytes())
+    _initial_raw = [
+        _resource_json.loads(line) for line in (_gemini_dir / _initial["predictions_file"]).read_bytes().splitlines()
+    ]
+    _gemini_raw = _initial_raw + _resume["predictions"]
+    assert _gemini_raw == historical_attempts["B1_Gemini"]
+    assert len(_initial_raw) == _initial["inference_attempts"]
+    assert len(_resume["predictions"]) == _resume["attempted"]
+    _verify_usage(resource_metrics.evaluate_resources(pd.DataFrame([
+        {**row, "attempt_index": index} for index, row in enumerate(_initial_raw, 1)
+    ]))[1], _initial["usage"])
+    _verify_usage(resource_history_summaries["B1_Qwen"], history_b1_qwen["usage"])
+
+    _gemini_frozen = history_b1_gemini["metrics"]
+    _gemini = resource_history_reliability["B1_Gemini"]
+    for _key, _frozen in (
+        ("planned", "planned"), ("total_attempts", "inference_attempts"),
+        ("final_valid_predictions", "valid_predictions"), ("final_correct", "correct_predictions"),
+        ("final_accuracy_all", "accuracy"),
+    ):
+        _match(_gemini[_key], _gemini_frozen[_frozen])
+    assert sum(row.get("error_code") == 429 for row in _gemini_raw) == _gemini_frozen["http_429_attempts"]
+
+    _qwen = resource_history_reliability["B1_Qwen"]
+    _qwen_frozen = history_b1_qwen["metrics"]
+    for _key, _frozen in (
+        ("planned", "planned"), ("unique_attempted", "attempted"), ("not_attempted", "not_attempted"),
+        ("final_valid_predictions", "valid_predictions"), ("failed_attempts", "inference_failures"),
+        ("final_correct", "correct_predictions"), ("final_accuracy_all", "correct_over_planned"),
+        ("attempt_coverage", "completion_rate"),
+    ):
+        _match(_qwen[_key], _qwen_frozen[_frozen])
+    _match(_qwen["final_valid_predictions"] / _qwen["unique_attempted"], _qwen_frozen["valid_output_rate"])
+    assert _qwen["total_attempts"] == history_b1_qwen["inference_attempts"]
+
+    _sessions = {
+        "B1_Gemini": [("initial", _initial), ("resume", _resume)],
+        "B1_Qwen": [("initial", history_b1_qwen)],
+        "B2_Gemini": [
+            (report["session"]["started_at_utc"], report)
+            for report in [history_b2_gemini["initial_report"], *history_b2_gemini["resume_reports"]]
+        ],
+        "B2_Qwen": [(history_b2_qwen["session"]["started_at_utc"], history_b2_qwen)],
+    }
+    assert [key for key, report in _sessions["B1_Gemini"]] == [
+        report["session"] for report in history_b1_gemini["sessions"]
+    ]
+    resource_history_sessions = {
+        name: resource_metrics.evaluate_session_resources(pd.DataFrame([
+            {"session_id": key, "batch_seconds": report.get("batch_seconds"),
+             "model_load_seconds": report.get("model_load_seconds")}
+            for key, report in sessions
+        ]))
+        for name, sessions in _sessions.items()
+    }
+
+    for _provider in ("gemini", "qwen"):
+        _name = f"B2_{_provider.capitalize()}"
+        _backbone = history_b2_reference["backbones"][_provider]
+        _frozen = _backbone["resources"]
+        _sessions_actual = resource_history_sessions[_name]
+        assert _sessions_actual["session_count"] == _frozen["sessions"]
+        for (_, _raw), _report in zip(_sessions[_name], _backbone["sessions"], strict=True):
+            for _key in ("session", "run_type", "attempted", "stop_reason", "batch_seconds", "model_load_seconds"):
+                _match(_raw.get(_key), _report.get(_key))
+            assert _raw["attempted"] == len(_raw["predictions"])
+        assert [row for _, report in _sessions[_name] for row in report["predictions"]] == historical_attempts[_name]
+        _match(_sessions_actual["batch_seconds"]["recorded_total"], _frozen["sum_batch_seconds"])
+
+        for _key, _value in _frozen.items():
+            if isinstance(_value, dict):
+                _actual = resource_history_summaries[_name][_key]
+                _match(_actual["missing_count"], _value["missing_attempts"])
+                for _field in ("recorded_total", "mean_per_valid_prediction"):
+                    _match(_actual[_field], _value[_field])
+            elif _key not in ("sessions", "sum_batch_seconds"):
+                _match(resource_history_reliability[_name][_key], _value)
+
+    # Expected replay values include measures absent from the published aggregates.
+    _reliability_keys = (
+        "planned", "unique_attempted", "total_attempts", "failed_attempts", "first_attempt_success_count",
+        "final_valid_predictions", "recovered_records", "unresolved_attempted", "additional_attempts",
+        "first_attempt_correct", "final_correct", "recovery_rate",
+    )
+    _token_fields = ("total_tokens", "input_tokens", "output_tokens", "retrieval_calls", "generation_calls")
+    _expected = {
+        "B1_Gemini": ((30, 30, 31, 1, 29, 30, 1, 0, 1, 17, 18, 1), (7553, 5868, 1685, 0, 31), 1, 7553, 22.145268195006793, None),
+        "B1_Qwen": ((30, 30, 30, 1, 29, 29, 0, 1, 0, 13, 13, 0), (8186, 6195, 1991, 0, 30), 0, 7919, 38.944911743001285, None),
+        "B2_Gemini": ((30, 30, 32, 2, 28, 30, 2, 0, 2, 21, 22, 1), (21805, 19637, 2168, 32, 32), 2, 21805, 25.68715685600182, 26.524707757031138),
+        "B2_Qwen": ((30, 30, 30, 0, 30, 30, 0, 0, 0, 23, 23, None), (21638, 19454, 2184, 30, 30), 0, 21638, 41.61022950399638, 42.17749733301753),
+    }
+    for _name, (_reliability, _totals, _missing, _valid_total, _latency, _pipeline) in _expected.items():
+        _scores = resource_history_reliability[_name]
+        for _key, _value in zip(_reliability_keys, _reliability, strict=True):
+            _match(_scores[_key], _value)
+        assert _scores["final_correct"] == historical_classification[_name]["correct_predictions"]
+        _summary = resource_history_summaries[_name]
+        for _field, _value in zip(_token_fields, _totals, strict=True):
+            assert _summary[_field]["recorded_total"] == _value
+        assert _summary["total_tokens"]["missing_count"] == _missing
+        assert _summary["total_tokens"]["selected_valid_total"] == _valid_total
+        _match(_summary["latency_seconds"]["recorded_total"], _latency)
+        _match(_summary["pipeline_seconds"]["recorded_total"], _pipeline)
+
+        _raw = _gemini_raw if _name == "B1_Gemini" else historical_attempts[_name]
+        _valid_positions = historical_selected[_name].loc[historical_selected[_name]["valid"], "attempt_index"]
+        _valid_raw = [_raw[index - 1] for index in _valid_positions]
+        for _field in resource_metrics.RESOURCE_FIELDS:
+            for _scope, _source in (("all_attempts", _raw), ("selected_valid", _valid_raw)):
+                if _name.startswith("B1_") and _field in ("retrieval_calls", "generation_calls"):
+                    _observed = [int(_field == "generation_calls")] * len(_source)
+                elif _name.startswith("B1_") and _field == "pipeline_seconds":
+                    _observed = []
+                else:
+                    _observed = [row[_field] for row in _source if row.get(_field) is not None]
+                _count_key = "observed_count" if _scope == "all_attempts" else "selected_valid_observed_count"
+                _total_key = "recorded_total" if _scope == "all_attempts" else "selected_valid_total"
+                _mean_key = "observed_mean" if _scope == "all_attempts" else "mean_per_valid_prediction"
+                assert _summary[_field][_count_key] == len(_observed)
+                _match(_summary[_field][_total_key], sum(_observed) if _observed else None)
+                _match(_summary[_field][_mean_key], mean(_observed) if _observed else None)
+
+                if _field in resource_metrics.LATENCY_FIELDS:
+                    _distribution = resource_history_latency[_name, _field, _scope]
+                    assert _distribution["observed_count"] == len(_observed)
+                    assert _distribution["missing_count"] == len(_source) - len(_observed)
+                    _match(_distribution["max"], max(_observed) if _observed else None)
+                    _match(_distribution["mean"], mean(_observed) if _observed else None)
+                    _ordered = sorted(_observed)
+                    for _metric, _q in (("p50", .50), ("p90", .90), ("p95", .95)):
+                        _value = None
+                        if _ordered:
+                            _position = (len(_ordered) - 1) * _q
+                            _lower = int(_position)
+                            _upper = min(_lower + 1, len(_ordered) - 1)
+                            _value = _ordered[_lower] + (_position - _lower) * (_ordered[_upper] - _ordered[_lower])
+                        _match(_distribution[_metric], _value)
+        print(f"{_name}: HISTORICAL AND DERIVED RESOURCE METRICS MATCH")
+
+    _expected_sessions = {
+        "B1_Gemini": (2, 11.062832136998622, 1, None, 2),
+        "B1_Qwen": (1, 39.076946999997745, 0, 38.723642913999356, 0),
+        "B2_Gemini": (3, 26.532805894006742, 0, None, 3),
+        "B2_Qwen": (1, 42.185462269997515, 0, 3.196229257999221, 0),
+    }
+    for _name, (_count, _batch, _batch_missing, _load, _load_missing) in _expected_sessions.items():
+        _timings = resource_history_sessions[_name]
+        assert _timings["session_count"] == _count
+        _match(_timings["batch_seconds"]["recorded_total"], _batch)
+        _match(_timings["model_load_seconds"]["recorded_total"], _load)
+        assert _timings["batch_seconds"]["missing_count"] == _batch_missing
+        assert _timings["model_load_seconds"]["missing_count"] == _load_missing
+        print(_name, _timings)
+
+    for _key, _count in (
+        ("planned", 120), ("total_attempts", 123), ("failed_attempts", 4),
+        ("recovered_records", 3), ("final_valid_predictions", 119), ("unresolved_attempted", 1),
+    ):
+        assert sum(metrics[_key] for metrics in resource_history_reliability.values()) == _count
+
+    resource_equivalence_passed = True
+    print("Historical Resource Reproduction: PASS")
+    return resource_equivalence_passed, resource_history_sessions
+
+
 if __name__ == "__main__":
     app.run()

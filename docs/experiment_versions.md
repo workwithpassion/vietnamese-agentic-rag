@@ -493,6 +493,106 @@ For headless replay, use the cached pinned dataset and the procedure above
 with both `classification_equivalence_passed` and
 `retrieval_equivalence_passed` asserted.
 
+## Phase 1.6.5.4 shared resource and reliability evaluation
+
+[`evaluate_resources(attempts)`](../src/evaluation/resource_metrics.py)
+uses the shared first-valid selection and reports input, output, thinking,
+and total tokens, retrieval and generation calls, inference latency, and
+pipeline time. All-attempt accounting includes failures and any attempts
+recorded after success. The failed scope includes every non-`ok` attempt.
+The selected-valid scope includes at most one attempt per record.
+
+Observation rate uses all rows in the relevant population. Recorded totals
+and observed means use present values. Observed zero counts as present.
+The selected-valid mean uses observed selected-valid rows. Observed cost
+per completed record divides the all-attempt recorded total by the number
+of selected valid predictions. Observed failure cost share divides the
+failed recorded total by the all-attempt recorded total. Undefined means
+and ratios return `None`. Missing observations remain visible in the
+counts, and a field with no observations has an undefined recorded total.
+Counts require nonnegative integers and accept integral-valued floats.
+Durations accept nonnegative fractional seconds. Nonfinite values other
+than numeric NaN, boolean values, and strings are invalid. Thinking and
+total tokens retain the provider's recorded values and missingness.
+Provider token accounting can differ.
+
+B1 uses protocol-derived counts of zero retrieval calls and one generation
+call per recorded attempt. These count method invocations. Provider
+transport requests are outside that accounting. B1 pipeline timing remains
+missing. B2 uses recorded calls and timing. Inference and pipeline latency
+are summarized separately with mean, max, and linearly interpolated
+p50, p90, and p95 in both all-attempt and selected-valid populations.
+Observed seconds per completed record measures recorded consumption.
+End-to-end latency requires its own observation.
+
+[`evaluate_session_resources(sessions)`](../src/evaluation/resource_metrics.py)
+takes one row per unique session ID. It tracks observed and missing batch
+and model-load times separately. Recorded sums exclude gaps between
+sessions. The B1 Gemini recovery report lacks resume batch time, so its
+reported batch sum covers only the initial session. B2 session identities,
+attempt counts, and timing fields were checked against the original
+checkpoint sessions and frozen evaluation.
+
+[`evaluate_reliability(gold, attempts)`](../src/evaluation/reliability_metrics.py)
+validates the full history and uses the committed classification evaluator
+for first-attempt and first-valid outcomes. Not-attempted records and
+unresolved attempts remain separate. An incorrect valid verdict still
+counts as a successful inference. Recovery means a valid prediction
+following a failed first attempt. It divides recovered records by records
+whose first attempt failed. Attempt coverage, first success, final
+completion, and both accuracy rates use the planned workload. Attempt
+failure rate uses all recorded attempts. The five identities partition
+planned, attempted, valid, first-failed, and total-attempt populations.
+B1 Qwen's frozen `completion_rate` is attempt coverage, which was 30/30.
+Its final valid completion was 29/30.
+
+### Historical replay
+
+The notebook passed the classification, retrieval, and resource replay
+before and after refactoring. It matched the complete B1 Qwen usage table,
+the original B1 Gemini initial usage, the B1 Gemini consolidated reliability
+counters, and the frozen B2 reliability and resource aggregates. B1 Gemini
+consolidated resource statistics were derived independently from the
+original attempt files. Additional reliability rates, selected-valid
+accounting, and latency percentiles were verified from the recorded
+attempts. Counts and identifiers were exact. Floating-point comparisons
+used relative and absolute tolerances of `1e-12`.
+
+| Metric | B1 Gemini | B1 Qwen | B2 Gemini | B2 Qwen |
+| --- | ---: | ---: | ---: | ---: |
+| Planned and unique attempted, each | 30 | 30 | 30 | 30 |
+| Total attempts | 31 | 30 | 32 | 30 |
+| Failed attempts | 1 | 1 | 2 | 0 |
+| Additional attempts | 1 | 0 | 2 | 0 |
+| First valid / final valid | 29 / 30 | 29 / 29 | 28 / 30 | 30 / 30 |
+| Recovered / unresolved | 1 / 0 | 0 / 1 | 2 / 0 | 0 / 0 |
+| First correct / final correct | 17 / 18 | 13 / 13 | 21 / 22 | 23 / 23 |
+| Recovery rate | 1 | 0 | 1 | Undefined |
+| Recorded input / output tokens | 5868 / 1685 | 6195 / 1991 | 19637 / 2168 | 19454 / 2184 |
+| Recorded total tokens / missing observations | 7553 / 1 | 8186 / 0 | 21805 / 2 | 21638 / 0 |
+| Selected-valid total tokens | 7553 | 7919 | 21805 | 21638 |
+| Retrieval / generation calls | 0 / 31 | 0 / 30 | 32 / 32 | 30 / 30 |
+| Recorded inference seconds | 22.145268195006793 | 38.944911743001285 | 25.68715685600182 | 41.61022950399638 |
+| Recorded pipeline seconds | Missing | Missing | 26.524707757031138 | 42.17749733301753 |
+| Sessions | 2 | 1 | 3 | 1 |
+| Recorded batch seconds | 11.062832136998622 | 39.076946999997745 | 26.532805894006742 | 42.185462269997515 |
+| Sessions missing batch time | 1 | 0 | 0 | 0 |
+| Recorded model-load seconds | Missing | 38.723642913999356 | Missing | 3.196229257999221 |
+| Sessions missing model-load time | 2 | 0 | 3 | 0 |
+
+The four runs cover 120 experiment-record pairs from the same 30 claims.
+They contain 123 raw attempts, four failed attempts, three recovered
+records, 119 final valid predictions, and one unresolved attempted record.
+The replay used cached pinned gold and made zero model or retriever calls.
+
+| Command or check | Result | Exit code |
+| --- | --- | ---: |
+| `python -m pytest -q --tb=short tests/test_resource_metrics.py tests/test_reliability_metrics.py` | 23 passed | 0 |
+| `python -m pytest -q --tb=short` | 230 passed, including the previous 207 | 0 |
+| `python -m marimo check --strict notebooks/06_evaluation.py` | Passed before and after | 0 / 0 |
+| Headless `app.run()` with all three equivalence flags asserted | Passed before and after | 0 / 0 |
+| SHA-256 verification and `git diff --exit-code 44e98f3 -- experiments/results` | Five B1 and three B2 hashes matched. Tracked results match the baseline. | 0 |
+
 ## Source snapshot workflow for future runs
 
 1. Use the local Git repository as the source of truth. Make Codex edits in
