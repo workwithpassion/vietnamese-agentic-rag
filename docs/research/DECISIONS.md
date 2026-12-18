@@ -1,0 +1,49 @@
+# Research decision log
+
+IDs are assigned here for reference. Dates identify the evidence when known;
+they do not imply the exact date of human approval. Confirmed decisions describe
+implemented or previously agreed work; proposals require researcher approval.
+
+| ID / date / phase | Decision and status | Rationale and alternatives | Limitations and evidence |
+|---|---|---|---|
+| D01 / 10–13 Dec (checkpoint evidence) / 1–3 | Confirmed scope: modular, training-free Vietnamese fact verification, Python/Marimo, BM25 foundation; defer fine-tuning, RL, dense retrieval, GraphRAG, multi-agent and heavyweight frameworks | Establish controlled, understandable baselines with limited time/resources; dense/hybrid and graph frameworks remain possible later | D-CCAR proposed; no novelty or publication guarantee. [README](../../README.md) |
+| D02 / 11 Dec (report evidence) / 1.5–1.6.1 | Confirmed pinned ViWikiFC, official splits, train-only unique sentence corpus, stable IDs, strict inference/gold separation | Avoid PairID label leakage and dev/test source leakage; full-corpus and gold-oracle use are separate evaluation scopes | Source evidence mapping, collisions and duplicate/split overlap; 30 draft annotations need human review; multi-hop suitability open. [Dataset report](../../experiments/results/dataset/viwikifc_dataset_exploration.json) |
+| D03 / 12–13 Dec (artifacts) / 1.6.2 | Confirmed deterministic BM25Okapi NFC/casefold/token regex, positive score filter and ID tie-break; pilot top_k=5 | Simple reproducible baseline; initial whitespace tokenizer and dense/hybrid were alternatives; formal K not chosen | High source Hit@5 motivates studying semantic sufficiency. [BM25 implementation](../../src/retrieval/bm25.py), [cross-environment comparison](../../experiments/results/retrieval/cross_environment_comparison.txt) |
+| D04 / 13 Dec / 1.6.3–4 | Confirmed development configs: shared Qwen pinned revision, CUDA BF16, reset seed, cap 512; Gemini Developer API minimal thinking, omitted sampling params, 1024 output and one attempt | Standardize B1/B2 config prospectively; historical cap 256 and Gemini temperature 1 were retained as historical metadata | Provider-managed Gemini sampling and actual model may vary; seed alone does not prove bit reproducibility. Historical config omission is not evidence of greedy decoding. [Experiment versions](../experiment_versions.md) |
+| D05 / 13–freeze (exact decision date unknown) / 1.6.3–5 | Confirmed B1 claim-only direct schema, B2 one retrieval/top5 + evidence-grounded schema; failures retain status and raw data | Separate baseline pipeline behavior, no automatic repair/retry or forced NEI; B3 iteration deferred | IDs validate references, not semantic support; gold NEI vs retrieved-evidence insufficiency may differ. [B1](../../src/verification/direct_llm.py), [B2](../../src/verification/naive_rag.py) |
+| D06 / 1.6.5 (exact date unknown) | Confirmed primary correct_over_planned; secondary valid-only metrics, retrieval/citation, resources/reliability; missing measures null, observed zero counts preserved | Account for failed or missing predictions; first valid per chronological attempt for historical retries; valid-only accuracy alone hides failures | Observational diagnostics, no causal conclusion. [Shared evaluator](../../src/evaluation/resource_metrics.py), [frozen manifest](../../experiments/results/evaluation/historical_dev_pilot_v1/manifest.json) |
+| D07 / freeze 3bf043c / 1.6.5.6 | Confirmed freeze historical raw artifacts and canonical reports, source provenance and separate experiment IDs | Reproducibility and historical audit; avoid rewriting metadata or mixing configs | Unknown original session source and tiny balanced dev pilot. [Experiment versions](../experiment_versions.md#phase-1656-offline-reproduction-and-freeze), [Recovery notes](../../RECOVERY_NOTES.md) |
+| D08 / 18 Dec / 1.6.6 | Confirmed frozen matched protocol, Qwen then Gemini, alternating methods and one attempt per task; provider-specific session consistency | Same workload and within-backbone configs, durable journaling; skip all terminal tasks, stop ambiguous starts rather than retry | Same prompts within method; comparing pipelines does not isolate retrieval causally; exactly-once remote/local persistence is impossible across arbitrary failures. [Protocol](../../experiments/results/matched/matched_dev_pilot_v1/protocol.json), [runner](../../src/verification/matched_runner.py) |
+| D09 / earlier proposal (10–13 Dec) / 2–3 | Proposed CCAR B4 as dependency ablation against D-CCAR M1 with shared components and equal budgets | Earlier B4 optional; attribution of dependency effect requires suitable comparator; B3 fixed iterative is additional baseline | Need validated dependent multi-hop and evidence alignment; coverage definition/logic requires review, no formal freeze |
+| D10 / earlier proposal (11–13 Dec) / 2–4 | Proposed two tracks: ViWikiFC for fact verification/coverage/adaptation, dependent multi-hop benchmark for DAG/bridge/sequential retrieval | ViWikiFC high source hit and uncertain dependency suitability; ViFactCheck candidate, synthetic benchmark not yet approved | Dataset/subset, annotation rubric, gold evidence, sample size, budget, uncertainty method all pending |
+| D11 / 18 Dec / workflow | Proposed repository context architecture (checkpoint, roadmap, decision log, workflow, AGENTS) for independent audit | Preserve learning-first process and sources while removing current-status contradictions; older snapshots remain history | Human approval pending; docs-only change |
+
+| D12 / 18 Dec / 1.6.6 | Implemented finalization of the existing matched run; canonical complete journal, original four reports preserved, deterministic manifest and shared offline replay. Technically closed via researcher commit f5b52d1; understanding/scientific validity separate | Keep all 34 failures; separate local replay provenance; per-method session timings unavailable; paired all-planned and both-valid analyses | 33 Gemini API errors and 1 Qwen invalid JSON; selection bias, model alias and N=30 limitations. [Manifest](../../experiments/results/matched/matched_dev_pilot_v1/manifest.json) |
+
+| D13 / 19 Dec / 1.6.7 | Confirmed human review of eight selected Qwen B2 diagnostic cases; preserve official dataset labels and record human source/context judgments separately. | Three disagreements with dataset labels (dev:723,354,532), four verifier errors and one correct/source-miss; correct classification does not establish retrieval success. | Selected cases not representative; no gold relabeling or claim of annotation error. [Annotation](../../data/annotations/matched_dev_pilot_v1_error_review_draft.csv). Source-only diagnostic proposed, execution not authorized. |
+
+| D14 / 19 Dec / 1.6.7 | Researcher explicitly approved freezing exact source_only_dev_pilot_v1 candidate SHA-256 `2626fa31d01c06ec5573205c231dd1c25f509a4de7cbca027dbebf08ff63be4a`; no methodological changes | Use audited offline CLI with pinned cached dataset and verify identical 2751-byte frozen file; retain one attempt per 30 ordered claims and separate evaluation policies | Freeze authorization granted; CodexPro2 initially blocked the CLI, local Codex executed approved offline CLI (exit 0), and independent freeze review PASS (exact bytes, 12/12 raw hashes, 3 focused checks). GPU inference and stage/commit expressly not approved. Phase remains open. |
+
+| D15 / 19 Dec / 1.6.7 | Researcher approved exact 23-file pre-execution commit, scoped README research status update, diff/hash checks before stage and commit | Selective stage only, validate staged blob SHA-256 and offline checks; use subject `feat(evaluation): prepare frozen source-only diagnostic pilot`; preserve unrelated work | Commit authorization granted; actual commit pending local verification. Snapshot export and GPU inference expressly not authorized; no push or phase closure. |
+
+| D16 / 19 Dec / 1.6.7 | Researcher approved root .gitattributes with four exact -text entries, 24-file commit scope, and verified CRLF-to-LF only on six specified ordinary files | Preserve raw artifact hashes; distinguish source/doc working bytes from normalized Git blobs; no global or local core.autocrlf change; rerun all offline gates and staged blob checks | .gitattributes created; approved stage/commit conditional on all checks passing. No snapshot export, actual inference, model loading/download, push or phase closure. |
+
+## Open decisions
+
+- Phase 1.6.7: whether observed NEI errors reflect corpus scope, retrieval insufficiency,
+  verifier reasoning, annotation ambiguity or other factors, and how to design
+  source-oracle diagnostics without leakage into end-to-end inference.
+- Phase 2: verify primary literature, research gap, RQs and novelty; literature
+  names from prior discussion are leads, without verified bibliographic claims.
+- Phase 3: decide state schema (blocked/ready/resolved/supported/refuted/unresolved),
+  bridge resolution, conflict handling, replanning, node priority, deduplication
+  and stopping for logic beyond conjunction. Coverage is resolved requirements /
+  total requirements; it does not measure probability of truth.
+- Phase 4: baseline/ablation choices, eligible tracks, evidence sufficiency annotation,
+  sample size and quotas; prefer formal dev tuning/test final and within-backbone
+  matched evaluation. Earlier planned contrasts were B1/B2 retrieval, B2/B3 iteration,
+  B3/B4 coverage/adaptation/stopping as a combined change, B4/M1 dependency and
+  M1 versus no early stopping. Individual module effects require separate ablations.
+  Official-test sensitivity analysis excluding train overlaps remains proposed.
+  Prior sample targets and Q3+ ambition were tentative, without
+  approved deadlines or publication guarantees.

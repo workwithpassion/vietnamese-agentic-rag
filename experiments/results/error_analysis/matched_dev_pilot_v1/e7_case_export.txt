@@ -1,0 +1,136 @@
+================================================================================
+Record ID: dev:1253
+Claim: Đây là nơi sinh sống và cư ngụ cho các sinh vật biển quý hiếm như voi Borneo, cầy cọ hose.
+Gold: REFUTED
+Prediction: SUPPORTED
+Source rank: 1
+Gold source: Đây cũng là một nơi trú ẩn quan trọng của nhiều loài động vật rừng đặc hữu, bao gồm voi Borneo, tê giác Borneo, báo gấm Borneo, cầy cọ hose và dơi quả dayak.
+Explanation: Bằng chứng S3555 xác nhận rằng nơi này là nơi trú ẩn của voi Borneo và cầy cọ hose, phù hợp với phát biểu.
+Cited IDs: ['S3555']
+
+Retrieved evidence:
+Rank 1 (S3555): Đây cũng là một nơi trú ẩn quan trọng của nhiều loài động vật rừng đặc hữu, bao gồm voi Borneo, tê giác Borneo, báo gấm Borneo, cầy cọ hose và dơi quả dayak.
+Rank 2 (S1891): Nơi đây có một số loài động vật, thực vật quý hiếm cần phải được bảo tồn nghiêm ngặt như: sao la, thỏ vằn, niệc cổ hung và một số loài thực vật như pơ mu, sa mu, sao hải nam... Nơi đây đã được UNESCO đưa vào danh sách các khu dự trữ sinh quyển thế giới với tên gọi Khu dự trữ sinh quyển miền tây Nghệ An.
+Rank 3 (S0588): Công viên cũng là nơi cư ngụ của loài gấu lớn nhất Nhật Bản, có thể trông thấy khu đảo tranh chấp Kunashiri từ đây.
+Rank 4 (S0830): Hiện nay, hơn 5 triệu cư dân đang sinh sống tại Singapore, trong đó có xấp xỉ 2 triệu người sinh ra tại nước ngoài.
+Rank 5 (S0529): Các đồn điền cọ dầu được phát triển rộng khắp và nhanh chóng xâm lấn các mảnh rừng nguyên sinh cuối cùng.
+
+================================================================================
+Record ID: dev:723
+Claim: Có ba loại rừng chủ yếu ở Việt Nam.
+Gold: REFUTED
+Prediction: NEI
+Source rank: 1
+Gold source: Rừng ở Việt Nam chủ yếu là rừng rậm nhiệt đới khu vực đồi núi còn vùng đất thấp ven biển có rừng ngập mặn.
+Explanation: Không có bằng chứng nào trong danh sách xác định rõ có ba loại rừng chủ yếu ở Việt Nam.
+Cited IDs: []
+
+Retrieved evidence:
+Rank 1 (S2093): Rừng ở Việt Nam chủ yếu là rừng rậm nhiệt đới khu vực đồi núi còn vùng đất thấp ven biển có rừng ngập mặn.
+Rank 2 (S2339): Theo báo cáo của Chương trình Môi trường Liên Hợp Quốc năm 2003, rừng bao phủ hơn 70% đất nước, chủ yếu là ở sườn dốc.
+Rank 3 (S1603): Nhóm còn lại mới vào Việt Nam từ đầu thế kỷ XX khi Việt Nam còn là thuộc địa của Pháp, nhóm này chủ yếu sống tại Chợ Lớn.
+Rank 4 (S0803): Hai phần ba số hộ gia đình bao gồm các gia đình mở rộng chủ yếu sống trong các căn nhà có hai phòng.
+Rank 5 (S0291): Chữ Sâm (森, rừng rậm nơi có rất nhiều cây) được tạo thành bằng cách ghép ba chữ Mộc.
+
+================================================================================
+Record ID: dev:1105
+Claim: Các hàm ý trong vật lý cổ điển không thể giải quyết nếu không nhờ cơ học lượng tử.
+Gold: NEI
+Prediction: REFUTED
+Source rank: 1
+Gold source: Và Einstein kết luận là cơ học lượng tử có thể giải quyết được các vấn đề lớn trong vật lý cổ điển, như tính dị thường của nhiệt dung riêng.
+Explanation: Bằng chứng cho thấy cơ học lượng tử có thể giải quyết các vấn đề trong vật lý cổ điển, điều này phủ nhận phát biểu rằng các hàm ý trong vật lý cổ điển không thể giải quyết nếu không nhờ cơ học lượng tử.
+Cited IDs: ['S3206', 'S0741']
+
+Retrieved evidence:
+Rank 1 (S3206): Và Einstein kết luận là cơ học lượng tử có thể giải quyết được các vấn đề lớn trong vật lý cổ điển, như tính dị thường của nhiệt dung riêng.
+Rank 2 (S2359): Theo lý thuyết của Isaac Newton mọi vật có khối lượng đều có quán tính (định luật 1 và 2 của Newton, xem thêm trang cơ học cổ điển), do đó cũng có thể nói mọi dạng thực thể của vật chất trong tự nhiên đều có quán tính.
+Rank 3 (S3576): Đây là ứng dụng đầu tiên của lý thuyết lượng tử vào một hệ cơ học.
+Rank 4 (S0741): Eiinstein tiếp tục nghiên cứu về cơ học lượng tử vào năm 1906, tìm cách giải thích sự dị thường của nhiệt dung riêng trong các chất rắn.
+Rank 5 (S1917): Nếu một lực mới được khám phá trong vật lý, lực này có thể lập tức được hiểu nó có tính bất biến quay mà không cần phải suy xét.
+
+================================================================================
+Record ID: dev:354
+Claim: Số lượng người Hán tại nước Cộng hòa Nhân dân Trung Hoa đạt mức 1,4 tỉ người.
+Gold: REFUTED
+Prediction: NEI
+Source rank: 2
+Gold source: Theo kết quả điều tra nhân khẩu toàn quốc năm 2010, dân số nước Cộng hòa Nhân dân Trung Hoa là 1.370.536.875.
+Explanation: Bằng chứng không cung cấp số lượng cụ thể người Hán, chỉ xác nhận họ chiếm đa số và tổng dân số toàn quốc năm 2010 là 1,37 tỷ người.
+Cited IDs: []
+
+Retrieved evidence:
+Rank 1 (S0221): Chính phủ nước Cộng hòa Nhân dân Trung Hoa hiện chính thức công nhận tổng cộng 56 dân tộc, trong đó người Hán chiếm đa số.
+Rank 2 (S2357): Theo kết quả điều tra nhân khẩu toàn quốc năm 2010, dân số nước Cộng hòa Nhân dân Trung Hoa là 1.370.536.875.
+Rank 3 (S3506): ĐCSTQ lập ra một nhà nước cộng sản—nước Cộng hòa Nhân dân Trung Hoa (CHNDTH)— tự xem là nhà nước kế tục của Trung Hoa Dân Quốc.
+Rank 4 (S1415): Ngày 1 tháng 10 năm 1949, nhà lãnh đạo của Đảng Cộng sản Trung Quốc là Mao Trạch Đông tuyên bố thành lập nước Cộng hòa Nhân dân Trung Hoa.
+Rank 5 (S2659): Trong khi đó tại Đại lục, Mao Trạch Đông, lãnh tụ của ĐCSTQ tuyên bố thành lập nước Cộng hòa Nhân dân Trung Hoa (CHNDTH) vào ngày 1 tháng 10 năm 1949 tại Bắc Kinh.
+
+================================================================================
+Record ID: dev:1016
+Claim: Quỹ đạo Mặt Trăng nghiên so với hoàng đạo hơn 5 độ tạo nên giao tuyến của hai mặt phẳng này xác định hai điểm trên thiên cầu: đó là giao điểm thăng (La Hầu), khi bạch đạo vượt qua hoàng đạo để Mặt Trăng di chuyển về bắc bán cầu, và giao điểm giáng (Kế Đô) khi bạch đạo vượt qua hoàng đạo để Mặt Trăng di chuyển về nam bán cầu.
+Gold: NEI
+Prediction: REFUTED
+Source rank: 1
+Gold source: Giao tuyến của hai mặt phẳng này xác định hai điểm trên thiên cầu: đó là giao điểm thăng (La Hầu), khi bạch đạo (đường chuyển động của Mặt Trăng) vượt qua hoàng đạo để Mặt Trăng di chuyển về bắc bán cầu, và giao điểm giáng (Kế Đô) khi bạch đạo vượt qua hoàng đạo để Mặt Trăng di chuyển về nam bán cầu.
+Explanation: Bằng chứng cho thấy quỹ đạo Mặt Trăng nghiêng so với hoàng đạo, nhưng không xác nhận rằng độ nghiêng là hơn 5 độ. Phát biểu bị bác bỏ vì thiếu bằng chứng cụ thể về độ nghiêng.
+Cited IDs: ['S0670']
+
+Retrieved evidence:
+Rank 1 (S0764): Giao tuyến của hai mặt phẳng này xác định hai điểm trên thiên cầu: đó là giao điểm thăng (La Hầu), khi bạch đạo (đường chuyển động của Mặt Trăng) vượt qua hoàng đạo để Mặt Trăng di chuyển về bắc bán cầu, và giao điểm giáng (Kế Đô) khi bạch đạo vượt qua hoàng đạo để Mặt Trăng di chuyển về nam bán cầu.
+Rank 2 (S0670): Do quỹ đạo Mặt Trăng nghiêng so với hoàng đạo nên Mặt Trời, Trái Đất và Mặt Trăng chỉ thực sự có thể nằm trên cùng một đường thẳng khi Mặt Trăng ở một trong hai giao điểm thăng hay giáng này.
+Rank 3 (S2439): Tháng giao điểm thăng là độ dài thời gian trung bình giữa hai lần kế tiếp khi Mặt Trăng vượt qua giao điểm thăng (xem thêm Giao điểm Mặt Trăng, La Hầu và Kế Đô).
+Rank 4 (S0885): Hơn nữa, nếu Mặt Trăng đúng là từ Trái Đất bay ra ngoài, thì quỹ đạo chuyển động của Mặt Trăng nên phải ở trên mặt xích đạo của Trái Đất, nhưng sự thật là không giống như vậy.
+Rank 5 (S0666): Do lực hấp dẫn của Mặt Trời tác động vào Mặt Trăng nên quỹ đạo của nó dần dần xoay về phía tây trên trục của nó, nghĩa là các giao điểm cũng dần dần xoay xung quanh Trái Đất.
+
+================================================================================
+Record ID: dev:532
+Claim: Cấu tạo địa chất là lĩnh vực mà đảo đất liền có liên hệ.
+Gold: NEI
+Prediction: SUPPORTED
+Source rank: 3
+Gold source: Đảo lớn và nhỏ ở Thái Bình Dương đông nhiều, chủ yếu phân bố ở hải vực phía tây và phía giữa, theo tính chất chia làm hai loại lớn đảo đất liền và đảo hải dương.
+Explanation: Bằng chứng từ tài liệu S3626 xác nhận rằng đảo đất liền có liên hệ với đất liền về phương diện cấu tạo địa chất, hỗ trợ trực tiếp phát biểu.
+Cited IDs: ['S3626']
+
+Retrieved evidence:
+Rank 1 (S3626): Đảo đất liền thông thường có liên hệ với đất liền về phương diện cấu tạo địa chất, thí dụ như quần đảo Nhật Bản, đảo Đài Loan, quần đảo Philippines, quần đảo Indonesia và đảo New Guinea - đảo lớn thứ hai thế giới.
+Rank 2 (S2420): Thái Bình Dương là đơn nguyên cấu tạo địa chất lớn nhất trên Trái Đất, so với Đại Tây Dương, Ấn Độ Dương và Bắc Băng Dương, nó có rất nhiều lịch sử diễn hoá đặc biệt độc nhất và "không giống ai", thí dụ như vành đai động đất, núi lửa bao quanh Thái Bình Dương, hệ thống cung đảo - rãnh biển phát triển rộng lớn và sự sai biệt rõ ràng trong lịch sử cấu tạo địa chất ở hai bờ địa dương.
+Rank 3 (S3624): Đảo lớn và nhỏ ở Thái Bình Dương đông nhiều, chủ yếu phân bố ở hải vực phía tây và phía giữa, theo tính chất chia làm hai loại lớn đảo đất liền và đảo hải dương.
+Rank 4 (S0470): Các thực thể vật chất có thể ở dạng từ trường (cấu tạo bởi các hạt trường, thường không có khối lượng nghỉ, nhưng vẫn có khối lượng toàn phần), hoặc dạng chất (cấu tạo bởi các hạt chất, thường có khối lượng nghỉ) và chúng đều chiếm không gian.
+Rank 5 (S2409): Thuật ngữ giai cấp dùng "để chỉ một nhóm xã hội mà các thành viên có vị trí tương đương nhau trong một cơ cấu bất bình đẳng khách quan về vật chất do một hệ thống những quan hệ kinh tế đặc trưng cho một phương thức sản xuất cụ thể tạo ra".
+
+================================================================================
+Record ID: dev:239
+Claim: Các nguyên lý khi tìm đủ, sẽ dùng để chứng minh một lý thuyết đã biết.
+Gold: NEI
+Prediction: SUPPORTED
+Source rank: 2
+Gold source: Einstein đã hướng tìm các nguyên lý mới theo phương pháp bất biến này, để tìm ra các ý tưởng vật lý mới.
+Explanation: Bằng chứng S0963 cho thấy khi các nguyên lý tìm được đủ, vật lý sẽ là lý thuyết phù hợp nhất với các nguyên lý và định luật đã biết, hỗ trợ phát biểu.
+Cited IDs: ['S0963']
+
+Retrieved evidence:
+Rank 1 (S0963): Khi các nguyên lý cần tìm đã đủ, thì vật lý mới sẽ là lý thuyết phù hợp đơn giản nhất với các nguyên lý và các định luật đã được biết trước đó.
+Rank 2 (S0743): Einstein đã hướng tìm các nguyên lý mới theo phương pháp bất biến này, để tìm ra các ý tưởng vật lý mới.
+Rank 3 (S1666): Những nguyên lý khác giả thiết bởi Einstein và sau đó mới được chứng minh là nguyên lý tương đương và nguyên lý bất biến đoạn nhiệt của số lượng tử.
+Rank 4 (S3569): Đây là nguyên nhân của những tranh cãi bất tận trong lý thuyết kinh tế về "bao nhiêu để chi tiêu, và bao nhiêu để tiết kiệm".
+Rank 5 (S1400): Nguyên lý tiên nghiệm tổng quát đầu tiên do Einstein tìm ra là nguyên lý tương đối, theo đó chuyển động tịnh tiến đều không phân biệt được với trạng thái đứng im.
+
+================================================================================
+Record ID: dev:1872
+Claim: ASEAN sẽ mang lại lợi ích cho đất nước và người dân của đất nước này.
+Gold: NEI
+Prediction: NEI
+Source rank: None
+Gold source: Lý Hiển Long nói: "Khi Singapore và các nước ASEAN khác trở thành một tập thể, bất cứ nước lớn nào đều sẽ có phần kiêng nể, nhưng khi Singapore không có sự chống đỡ của ASEAN, có thể bị các nước lớn xem nhẹ".
+Explanation: Không có bằng chứng nào trực tiếp liên quan đến lợi ích mà ASEAN mang lại cho đất nước và người dân của một quốc gia cụ thể.
+Cited IDs: []
+
+Retrieved evidence:
+Rank 1 (S0032): 1919: Hiệp ước Versailles trừng phạt Đức và đem lại lợi ích cho các nước thắng trận.
+Rank 2 (S0151): Bộ trưởng Ngoại giao Singapore George Yong-Boon Yeo cũng nói rằng: "Chúng tôi đặt ASEAN ở vị trí quan trọng, Singapore là trung tâm của ASEAN, đó là lý do vì sao lợi ích của ASEAN và lợi ích của Singapore hoàn toàn giống nhau".
+Rank 3 (S3691): Để bảo đảm lợi ích và an ninh của Singapore cũng như khu vực Đông Nam Á, Singapore khuyến khích các nước ngoài khu vực tham gia Diễn đàn khu vực ASEAN.
+Rank 4 (S2185): Singapore dựa vào đó để ràng buộc lợi ích của mình với lợi ích của Mỹ ở Đông Nam Á, từ đó mưu cầu tối đa hóa lợi ích.
+Rank 5 (S2027): Quân Pháp mất chỉ huy, chỉ còn biết co cụm chờ chết, người người đều tin rằng sẽ phản công thắng lợi, đuổi Pháp chạy khỏi đất Bắc.
+

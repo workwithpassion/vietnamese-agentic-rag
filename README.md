@@ -335,12 +335,34 @@ recreating the pilot, verify all 30 archived sample-to-record mappings.
 
 ## Research status
 
-Environment checks, standalone and shared inference smoke tests, and initial
-dataset exploration are recorded. Retrieval, RAG baselines, D-CCAR, and their
-evaluation remain planned.
+Environment, dataset, BM25, B1/B2 and shared evaluation are implemented.
+Historical B1/B2 pilot reports are frozen. Phase 1.6.6 is technically closed
+with 120 recorded matched terminal tasks, four report-equivalent offline replays,
+and completed independent technical review. Phase 1.6.7 remains open: the
+source-only diagnostic protocol is frozen and independently verified; live
+execution and evaluation await separate researcher approval. B3, B4 and D-CCAR
+remain planned.
 
+For current handoff and research status, read
+[context checkpoint](docs/research/CONTEXT_CHECKPOINT.md),
+[roadmap](docs/research/ROADMAP.md), [decision log](docs/research/DECISIONS.md)
+and [learning-first workflow](docs/research/WORKFLOW.md). Agent session
+instructions are in [AGENTS.md](AGENTS.md). Historical reproduction and source
+snapshot instructions remain in [experiment versions](docs/experiment_versions.md).
 
 ## Run the matched Qwen pilot on Molab
+
+The matched pilot is complete. For the current frozen artifacts, use the cached
+offline evaluator with both Hugging Face offline flags enabled:
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+$env:HF_DATASETS_OFFLINE = '1'
+$env:PYTHONPATH = 'src;.'
+.venv/Scripts/python.exe -m scripts.evaluate_matched_pilot
+```
+
+The following records the original authorized execution procedure.
 
 Upload and extract the current source tree with its directory structure intact,
 including the frozen protocol at
