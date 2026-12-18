@@ -2166,5 +2166,88 @@ def _(matched_checks, matched_complete_protocol_bytes, matched_complete_protocol
     return (matched_protocol_frozen,)
 
 
+@app.cell
+def _(evaluation_root, matched_complete_protocol, matched_protocol_frozen):
+    # M17 - Review recorded execution source, runtime and verified artifacts.
+    # Functional offline integration of supplied Molab evidence; no exact cell export supplied.
+    from evaluation import matched as matched_evaluation
+
+    assert matched_protocol_frozen
+    matched_artifact_refs = matched_evaluation.artifact_references(evaluation_root)
+    matched_terminal_events, matched_recorded_sessions = matched_evaluation.read_complete_journal(
+        (evaluation_root / matched_evaluation.ARTIFACT_DIR / "execution.jsonl").read_bytes(),
+        matched_complete_protocol,
+    )
+    for _provider, _session in matched_recorded_sessions.items():
+        print(_provider, _session["metadata"]["source"]["sha"])
+        print(_session["metadata"]["environment"])
+    return matched_evaluation, matched_terminal_events, matched_recorded_sessions
+
+
+@app.cell
+def _(matched_terminal_events, pd):
+    # M18 - Inspect the completed controlled Qwen run from its recorded events.
+    matched_qwen_events = [
+        event for event in matched_terminal_events if event["provider"] == "Qwen"
+    ]
+    assert len(matched_qwen_events) == 60
+    print(pd.DataFrame([
+        {"method": event["method"], "status": event["result"]["status"]}
+        for event in matched_qwen_events
+    ]).value_counts())
+    return (matched_qwen_events,)
+
+
+@app.cell
+def _(matched_qwen_events, matched_recorded_sessions):
+    # M19 - Audit Qwen output before reviewing Gemini.
+    assert sum(event["result"]["status"] == "ok" for event in matched_qwen_events) == 59
+    print("Qwen load seconds:", matched_recorded_sessions["Qwen"]["metadata"]["model_loading_seconds"])
+    print("Qwen journal audit: PASS")
+
+
+@app.cell
+def _(matched_terminal_events, pd):
+    # M20 - Review the completed Gemini run, retaining all API failures.
+    matched_gemini_events = [event for event in matched_terminal_events if event["provider"] == "Gemini"]
+    assert len(matched_gemini_events) == 60
+    print(pd.DataFrame([
+        {"status": event["result"]["status"], "error_code": event["result"]["error_code"]}
+        for event in matched_gemini_events
+    ]).value_counts(dropna=False))
+    return
+
+
+@app.cell
+def _(evaluation_root, matched_complete_protocol, matched_evaluation, matched_pilot_gold, matched_pilot_inputs_verified, pd):
+    # M21.1 - Recompute classification and paired results using verified gold.
+    assert matched_pilot_inputs_verified
+    matched_replayed_reports, matched_replayed_manifest = matched_evaluation.replay_matched(
+        evaluation_root, matched_complete_protocol, matched_pilot_gold,
+    )
+    print(pd.DataFrame({
+        name: {key: report["classification"][key] for key in (
+            "planned", "valid_predictions", "correct_predictions", "correct_over_planned",
+            "valid_only_accuracy", "valid_only_macro_f1",
+        )}
+        for name, report in matched_replayed_reports.items()
+    }).T)
+    print(matched_replayed_manifest["paired_correctness"])
+    return matched_replayed_reports, matched_replayed_manifest
+
+
+@app.cell
+def _(evaluation_root, matched_evaluation, matched_replayed_manifest, matched_replayed_reports):
+    # M21.2/3 - Shared report equivalence and read-only manifest verification.
+    matched_evaluation.freeze_manifest(
+        evaluation_root / matched_evaluation.ARTIFACT_DIR / "manifest.json",
+        matched_replayed_manifest,
+    )
+    assert len(matched_replayed_reports) == 4
+    matched_evaluation_equivalence_passed = True
+    print("Matched reports and manifest: PASS")
+    return (matched_evaluation_equivalence_passed,)
+
+
 if __name__ == "__main__":
     app.run()
