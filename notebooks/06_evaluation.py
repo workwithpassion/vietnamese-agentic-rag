@@ -1963,5 +1963,208 @@ def _(unified_require, classification_equivalence_passed, retrieval_equivalence_
     return (unified_equivalence_passed,)
 
 
+@app.cell
+def _(evaluation_root):
+    # M1 — Matched baseline preflight
+    import json as matched_json
+    matched_report_dir = evaluation_root / "experiments/results/evaluation/historical_dev_pilot_v1"
+    matched_manifest = matched_json.loads((matched_report_dir / "manifest.json").read_bytes())
+    matched_history_reports = {name: matched_json.loads((matched_report_dir / entry["filename"]).read_bytes()) for name, entry in matched_manifest["reports"].items()}
+    for _name, _report in matched_history_reports.items():
+        print(_name, "| schema:", _report["schema_version"], "| samples:", _report["metadata"]["planned_samples"], "| status:", _report["metadata"]["result_status"])
+    assert len(matched_history_reports) == 4
+    print("Frozen Reports Loaded: PASS")
+    return (matched_history_reports,)
+
+
+@app.cell
+def _(matched_history_reports, pd):
+    # M2 — Matched baseline preflight
+    def compare_model_configurations(left, right):
+        return pd.DataFrame([{"parameter": key, "b1": left.get(key, "<OMITTED>"), "b2": right.get(key, "<OMITTED>"), "matched": (key in left) == (key in right) and left.get(key) == right.get(key)} for key in sorted(set(left) | set(right))])
+    matched_configuration_diffs = {}
+    for _provider in ("Gemini", "Qwen"):
+        _diff = compare_model_configurations(matched_history_reports[f"B1_{_provider}"]["metadata"]["model_configuration"], matched_history_reports[f"B2_{_provider}"]["metadata"]["model_configuration"])
+        matched_configuration_diffs[_provider] = _diff
+        print(_provider.upper())
+        print(_diff.loc[~_diff["matched"]].to_string(index=False))
+    return (matched_configuration_diffs,)
+
+
+@app.cell
+def _(matched_history_reports, matched_configuration_diffs, pd):
+    # M3 — Matched baseline preflight
+    matched_readiness_rows = []
+    for _provider in ("Gemini", "Qwen"):
+        _b1 = matched_history_reports[f"B1_{_provider}"]["metadata"]
+        _b2 = matched_history_reports[f"B2_{_provider}"]["metadata"]
+        _row = {"provider": _provider, "same_dataset": _b1["dataset_id"] == _b2["dataset_id"], "same_dataset_revision": _b1["dataset_revision"] == _b2["dataset_revision"], "same_split": _b1["split"] == _b2["split"], "same_workload": _b1["pilot_record_ids"] == _b2["pilot_record_ids"], "same_pilot_fingerprint": _b1["pilot_fingerprint"] == _b2["pilot_fingerprint"], "same_model_configuration": bool(matched_configuration_diffs[_provider]["matched"].all())}
+        _row["recorded_configuration_matched"] = all(v for k, v in _row.items() if k != "provider")
+        matched_readiness_rows.append(_row)
+    matched_readiness_frame = pd.DataFrame(matched_readiness_rows)
+    print(matched_readiness_frame.T.to_string(header=False))
+
+
+@app.cell
+def _(matched_history_reports):
+    # M4 — Matched baseline preflight
+    matched_shared_configs = {provider: matched_history_reports[f"B2_{provider}"]["metadata"]["model_configuration"] for provider in ("Gemini", "Qwen")}
+    for _provider, _config in matched_shared_configs.items():
+        print(_provider.upper())
+        print(_config)
+    return (matched_shared_configs,)
+
+
+@app.cell
+def _(evaluation_root, matched_history_reports):
+    # M5 ? Load the existing frozen protocol.
+    from verification import matched_protocol as matched_checks
+
+    matched_protocol_path = evaluation_root / matched_checks.PROTOCOL_PATH
+    matched_complete_protocol = matched_checks.load_protocol(matched_protocol_path)
+    matched_reference_metadata = matched_history_reports["B2_Qwen"]["metadata"]
+    print("Frozen protocol:", matched_complete_protocol["experiment_id"])
+    return matched_checks, matched_complete_protocol, matched_protocol_path, matched_reference_metadata
+
+@app.cell
+def _(matched_complete_protocol, pd):
+    # M6 — Matched baseline preflight
+    matched_experiment_matrix = pd.DataFrame([{"experiment": f"{method}_{provider}", "provider": provider, "method": method, "planned_samples": matched_complete_protocol["planned_samples"], "retrieval_enabled": cfg["retrieval_enabled"], "retrieval_top_k": cfg["retrieval_top_k"], "planned_generation_calls": matched_complete_protocol["planned_samples"], "planned_retrieval_calls": matched_complete_protocol["planned_samples"] if cfg["retrieval_enabled"] else 0} for provider in matched_complete_protocol["backbones"] for method, cfg in matched_complete_protocol["methods"].items()])
+    print(matched_experiment_matrix.to_string(index=False))
+    for _field in ("planned_samples", "planned_generation_calls", "planned_retrieval_calls"):
+        print(_field, ":", matched_experiment_matrix[_field].sum())
+    return (matched_experiment_matrix,)
+
+
+@app.cell
+def _(matched_complete_protocol, matched_experiment_matrix):
+    # M7 ? Check the frozen workload and failure policy.
+    _ids = matched_complete_protocol["pilot_record_ids"]
+    assert matched_complete_protocol["split"] == "dev"
+    assert len(_ids) == len(set(_ids)) == matched_complete_protocol["planned_samples"]
+    assert len(matched_experiment_matrix) == 4
+    assert matched_experiment_matrix["planned_generation_calls"].sum() == 120
+    assert matched_experiment_matrix["planned_retrieval_calls"].sum() == 60
+    assert not matched_complete_protocol["execution_policy"]["automatic_retry"]
+    assert not matched_complete_protocol["execution_policy"]["failure_is_nei"]
+    print("Matched workload: PASS")
+
+@app.cell
+def _(matched_checks, matched_complete_protocol):
+    # M8 ? Construct the same lazy clients as the execution entrypoint.
+    matched_clients = {
+        provider: matched_checks.configured_client(matched_complete_protocol, provider)
+        for provider in matched_complete_protocol["backbones"]
+    }
+    for _provider, _client in matched_clients.items():
+        print(_provider, "| client:", type(_client).__name__)
+    return (matched_clients,)
+
+@app.cell
+def _(matched_clients, matched_complete_protocol):
+    # M9 — Matched baseline preflight
+    matched_runtime_configs = {provider: client.configuration() for provider, client in matched_clients.items()}
+    for _provider, _actual in matched_runtime_configs.items():
+        assert _actual == matched_complete_protocol["backbones"][_provider]
+        print(_provider, "| configuration equivalence: PASS")
+    matched_client_configuration_passed = True
+    print("Client Configuration Gate: PASS")
+    return (matched_client_configuration_passed,)
+
+
+@app.cell
+def _(matched_history_reports, evaluation_root):
+    # M10 — Matched baseline preflight
+    assert evaluation_root.is_dir()
+    from verification import direct_llm as matched_direct_llm, naive_rag as matched_naive_rag
+    matched_method_identities = {"B1": {"prompt_version": matched_direct_llm.B1_PROMPT_VERSION, "prompt_sha256": matched_direct_llm.prompt_fingerprint()}, "B2": {"prompt_version": matched_naive_rag.B2_PROMPT_VERSION, "prompt_sha256": matched_naive_rag.prompt_fingerprint()}}
+    for _method, _identity in matched_method_identities.items():
+        print(_method, "| version:", _identity["prompt_version"])
+        print("SHA-256:", _identity["prompt_sha256"])
+        for _provider in ("Gemini", "Qwen"):
+            assert _identity["prompt_sha256"] == matched_history_reports[f"{_method}_{_provider}"]["metadata"]["prompt_sha256"]
+        print("Historical prompt equivalence: PASS")
+    assert matched_naive_rag.B2_TOP_K == 5
+    print("Method Identity Gate: PASS")
+    return (matched_method_identities,)
+
+
+@app.cell
+def _(matched_complete_protocol, matched_method_identities, matched_reference_metadata, matched_shared_configs):
+    # M11 ? Compare the frozen protocol with the historical references.
+    assert matched_complete_protocol["backbones"] == matched_shared_configs
+    for _key in (
+        "dataset_id", "dataset_revision", "dataset_fingerprints", "pilot_fingerprint",
+        "pilot_record_ids", "retrieval_configuration", "split", "planned_samples",
+    ):
+        assert matched_complete_protocol[_key] == matched_reference_metadata[_key], _key
+    for _method, _identity in matched_method_identities.items():
+        assert all(matched_complete_protocol["methods"][_method][k] == v for k, v in _identity.items())
+    matched_history_verified = True
+    print("Historical references: PASS")
+    return (matched_history_verified,)
+
+@app.cell
+def _(matched_checks, matched_client_configuration_passed, matched_complete_protocol, matched_history_verified):
+    # M12 ? Verify the canonical encoding and runtime prompt identities.
+    assert matched_client_configuration_passed and matched_history_verified
+    matched_checks.validate_protocol(matched_complete_protocol)
+    matched_complete_protocol_bytes = matched_checks.canonical_bytes(matched_complete_protocol)
+    matched_complete_protocol_sha256 = matched_checks.sha256(matched_complete_protocol_bytes)
+    print("Frozen protocol SHA-256:", matched_complete_protocol_sha256)
+    return matched_complete_protocol_bytes, matched_complete_protocol_sha256
+
+@app.cell
+def _(history_dataset, matched_checks, matched_complete_protocol):
+    # M13 ? Fingerprint the loaded data and inspect the real BM25 index.
+    matched_dev_inputs, matched_dev_gold, matched_retrieval_documents = matched_checks.verify_dataset(
+        matched_complete_protocol, history_dataset,
+    )
+    matched_retriever = matched_checks.build_verified_retriever(
+        matched_retrieval_documents, matched_complete_protocol,
+    )
+    matched_dataset_verified = True
+    print("Actual dataset and BM25 configuration: PASS")
+    return matched_dataset_verified, matched_dev_inputs, matched_dev_gold, matched_retrieval_documents, matched_retriever
+
+@app.cell
+def _(matched_checks, matched_complete_protocol, matched_dataset_verified, matched_dev_gold, matched_dev_inputs):
+    # M14 ? Verify the ordered pilot and keep gold separate.
+    assert matched_dataset_verified
+    matched_pilot_ids = matched_complete_protocol["pilot_record_ids"]
+    matched_pilot_inputs = matched_checks.select_pilot(matched_dev_inputs, matched_complete_protocol)
+    matched_pilot_gold = matched_checks.select_pilot(matched_dev_gold, matched_complete_protocol)
+    matched_checks.verify_pilot(matched_pilot_inputs, matched_complete_protocol)
+    assert tuple(matched_pilot_gold.columns) == matched_checks.GOLD_COLUMNS
+    print(matched_pilot_gold["verdict"].value_counts())
+    matched_pilot_inputs_verified = True
+    return matched_pilot_ids, matched_pilot_inputs, matched_pilot_gold, matched_pilot_inputs_verified
+
+@app.cell
+def _(matched_checks, matched_complete_protocol, matched_pilot_ids, matched_pilot_inputs_verified, pd):
+    # M15 ? Preview the same schedule the runner uses.
+    assert matched_pilot_inputs_verified
+    matched_schedule_frame = pd.DataFrame(matched_checks.execution_schedule(matched_complete_protocol))
+    assert len(matched_schedule_frame) == 120
+    assert not matched_schedule_frame.duplicated(subset=["provider", "method", "record_id"]).any()
+    assert set(matched_schedule_frame["record_id"]) == set(matched_pilot_ids)
+    assert matched_schedule_frame.groupby(["provider", "method"]).size().eq(30).all()
+    print(matched_schedule_frame.head(8).to_string(index=False))
+    matched_schedule_verified = True
+    return matched_schedule_frame, matched_schedule_verified
+
+@app.cell
+def _(matched_checks, matched_complete_protocol_bytes, matched_complete_protocol_sha256, matched_protocol_path, matched_schedule_verified):
+    # M16 ? Read back and verify the frozen artifact.
+    assert matched_schedule_verified
+    _saved = matched_protocol_path.read_bytes()
+    assert _saved == matched_complete_protocol_bytes
+    assert len(_saved) == matched_checks.PROTOCOL_SIZE
+    assert matched_checks.sha256(_saved) == matched_complete_protocol_sha256 == matched_checks.PROTOCOL_SHA256
+    matched_protocol_frozen = True
+    print("Protocol Freeze: PASS", matched_protocol_path, len(_saved), matched_complete_protocol_sha256)
+    return (matched_protocol_frozen,)
+
+
 if __name__ == "__main__":
     app.run()

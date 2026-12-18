@@ -338,3 +338,75 @@ recreating the pilot, verify all 30 archived sample-to-record mappings.
 Environment checks, standalone and shared inference smoke tests, and initial
 dataset exploration are recorded. Retrieval, RAG baselines, D-CCAR, and their
 evaluation remain planned.
+
+
+## Run the matched Qwen pilot on Molab
+
+Upload and extract the current source tree with its directory structure intact,
+including the frozen protocol at
+[protocol.json](experiments/results/matched/matched_dev_pilot_v1/protocol.json).
+Use a Python 3.13 Molab GPU runtime with BF16 CUDA and the project's locked Qwen
+dependencies. Use a project directory on local storage that you can preserve
+across sessions. From that directory, run:
+
+```bash
+PYTHONPATH=src:. python -m scripts.run_matched_pilot --provider Qwen \
+  --protocol-sha256 cd442021c37ee683506c608fad73561cb4ca2f1a31f86cfeccaf2c1a9aba6807 --execute
+```
+
+For a Molab Python cell, set `root` to the extracted project directory and run:
+
+```python
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path("/path/to/extracted/vietnamese-agentic-rag").resolve()
+subprocess.run(
+    [
+        sys.executable, "-m", "scripts.run_matched_pilot",
+        "--provider", "Qwen",
+        "--protocol-sha256", "cd442021c37ee683506c608fad73561cb4ca2f1a31f86cfeccaf2c1a9aba6807",
+        "--execute",
+    ],
+    cwd=root,
+    env={**os.environ, "PYTHONPATH": os.pathsep.join([str(root / "src"), str(root)])},
+    check=True,
+)
+```
+
+Keep the entire matched pilot directory for audit and resume. Each JSON line in
+`execution.jsonl` contains a checksummed event. A session records the executing
+source hashes, environment and model loading time. Started and terminal events
+share the global execution index, provider, method and record ID. Terminal events
+include the original inference fields and per-task metrics under `result`.
+`generation_calls` counts entries into the client and
+`generation_successful_calls` counts observed generation responses, including
+responses that fail parsing. `transport_activity` records what was observable.
+B1 records zero attempted and successful retrieval calls. Retrieved IDs and
+documents are null, and retrieval evaluation metrics are inapplicable to B1.
+Unavailable token counts are null. To use the shared resource evaluator,
+flatten the terminal events for one provider and method and use
+`execution_index` as the evaluator's chronological `attempt_index`.
+
+Rerun the same command in the same directory to resume. Terminal results,
+including failures, are skipped. To append tasks, a provider must match its
+first recorded session's source file hashes, Python and platform identity,
+package versions, GPU profile, and frozen client configuration. Qwen and Gemini
+establish their own session identities. Git status and model loading time are
+recorded separately and may vary. If compatibility fails, the runner stops
+before appending a session or starting inference. Restore the recorded source
+and runtime to resume a partial run. A started task without a terminal result
+stops the run for manual investigation, as does a corrupt or truncated journal.
+Remote inference and local persistence cannot guarantee exactly-once execution
+across arbitrary failures. Preserve the journal as evidence if a request is
+ambiguous. File locking coordinates processes sharing the same directory on a
+filesystem that honors local locks. Independent copies represent independent
+runs.
+
+Qwen occupies execution indices 1?60. After auditing those 60 terminal
+results, Gemini can run in the same directory at indices 61?120 using
+`--provider Gemini` and a `GEMINI_API_KEY` environment variable. The entrypoint
+checks Qwen completion before issuing Gemini requests. Dataset preflight and
+explicit Qwen loading may fetch the pinned files if the runtime cache is empty.

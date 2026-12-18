@@ -33,6 +33,12 @@ from verification.direct_llm import (
     prompt_fingerprint,
     prompt_metadata,
 )
+from verification.matched_protocol import (
+    PROTOCOL_PATH,
+    configured_client,
+    load_protocol,
+)
+from verification.naive_rag import predict_naive_rag
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -208,6 +214,7 @@ def test_gemini_native_schema_and_normalization():
     assert result.total_tokens == 36
     assert result.finish_reason == "STOP"
     assert result.latency_seconds >= 0
+    assert sdk.calls[0]["model"] == "gemini-3.5-flash-lite"
     config = sdk.calls[0]["config"]
     assert config.response_json_schema == VerificationResult.model_json_schema()
     assert config.response_mime_type == "application/json"
@@ -334,6 +341,7 @@ def test_qwen_load_once_with_pinned_revision(monkeypatch):
     assert model_factory.call_args.kwargs["revision"] == QwenConfig().revision
     assert model_factory.call_args.kwargs["torch_dtype"] == torch.bfloat16
     assert tokenizer_factory.call_args.kwargs["revision"] == QwenConfig().revision
+    assert model_factory.call_args.args == tokenizer_factory.call_args.args == ("Qwen/Qwen3-8B",)
     assert client.generate_text("x").model_revision == QwenConfig().revision
 
 
@@ -500,3 +508,40 @@ def test_qwen_rejects_unverified_modes(config):
 def test_gemini_rejects_grounding():
     with pytest.raises(ValueError):
         GeminiClient(replace(GeminiConfig(), grounding=True))
+
+
+@pytest.mark.parametrize("provider", ["Gemini", "Qwen"])
+def test_frozen_client_forwards_runtime_settings_to_both_methods(provider, monkeypatch):
+    protocol = load_protocol(ROOT / PROTOCOL_PATH)
+    configured = configured_client(protocol, provider)
+    b1 = json.dumps({"verdict": "SUPPORTED", "explanation": "ok"})
+    b2 = prediction()
+    retriever = SimpleNamespace(retrieve=Mock(return_value=[{"document_id": "E1", "text": "evidence"}]))
+    if provider == "Gemini":
+        sdk = FakeSDK([sdk_response(b1), sdk_response(b2)])
+        factory = Mock(return_value=sdk)
+        monkeypatch.setattr(genai, "Client", factory)
+        monkeypatch.setenv("GEMINI_API_KEY", "fake-test-key")
+        client = configured
+    else:
+        tokenizer, model, torch = FakeTokenizer(b1), FakeModel(), fake_torch()
+        tokenizer.decode = Mock(side_effect=[b1, b2])
+        runtime = Mock()
+        runtime.attach_mock(torch.manual_seed, "seed")
+        model.generate = Mock(wraps=model.generate)
+        runtime.attach_mock(model.generate, "generate")
+        client = QwenClient(config=configured.config, model=model, tokenizer=tokenizer, torch_module=torch)
+
+    assert client.configuration() == protocol["backbones"][provider]
+    assert predict_direct(client, "claim").status == "ok"
+    assert predict_naive_rag(client, retriever, "claim")[1].status == "ok"
+    retriever.retrieve.assert_called_once_with(query="claim", top_k=5)
+    if provider == "Gemini":
+        factory.assert_called_once()
+        assert [call["model"] for call in sdk.calls] == ["gemini-3.5-flash-lite"] * 2
+        assert [call["config"].response_json_schema for call in sdk.calls] == [
+            DirectVerificationResult.model_json_schema(), VerificationResult.model_json_schema(),
+        ]
+    else:
+        assert [call[0] for call in runtime.mock_calls] == ["seed", "generate"] * 2
+        assert [call.args for call in torch.manual_seed.call_args_list] == [(42,), (42,)]

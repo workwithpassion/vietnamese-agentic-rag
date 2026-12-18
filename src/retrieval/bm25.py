@@ -47,6 +47,18 @@ class BM25Retriever:
     def tokenized_corpus(self) -> tuple[tuple[str, ...], ...]:
         return self._tokenized_corpus
 
+    def configuration(self, top_k: int) -> dict:
+        return {
+            "retriever": type(self._index).__name__,
+            "k1": self._index.k1,
+            "b": self._index.b,
+            "epsilon": self._index.epsilon,
+            "score_filter": "positive_only",
+            "tie_breaking": "document_id_ascending",
+            "token_pattern": TOKEN_PATTERN,
+            "top_k": top_k,
+        }
+
     def index_stats(self) -> dict:
         return {
             "documents": len(self.document_ids),
