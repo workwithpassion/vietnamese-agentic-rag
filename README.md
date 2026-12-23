@@ -338,10 +338,11 @@ recreating the pilot, verify all 30 archived sample-to-record mappings.
 Environment, dataset, BM25, B1/B2 and shared evaluation are implemented.
 Historical B1/B2 pilot reports are frozen. Phase 1.6.6 is technically closed
 with 120 recorded matched terminal tasks, four report-equivalent offline replays,
-and completed independent technical review. Phase 1.6.7 remains open: the
-source-only diagnostic protocol is frozen and independently verified; live
-execution and evaluation await separate researcher approval. B3, B4 and D-CCAR
-remain planned.
+and completed independent technical review. Phase 1.6.7 was approved closed by
+the researcher on 23/12/2026 (closure commit pending): source-only 21/30 correct
+versus recorded Qwen B2 23/30, independently replayed. [Results and semantic review](docs/research/SOURCE_ONLY_RESULTS.md)
+include post-hoc disputed-gold sensitivity and the evidence-only standard. B3, B4
+and D-CCAR have exploratory offline prototypes; no live classification results yet.
 
 For current handoff and research status, read
 [context checkpoint](docs/research/CONTEXT_CHECKPOINT.md),

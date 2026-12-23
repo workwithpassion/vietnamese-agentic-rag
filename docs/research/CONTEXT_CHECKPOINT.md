@@ -1,21 +1,23 @@
 # Research context checkpoint
 
-Cập nhật 19/12/2026 (UTC+7). Project Donk CS3, Vietnamese Agentic RAG.
-Đây là checkpoint hiện hành cho ChatGPT và Codex. Xem [roadmap](ROADMAP.md),
-[decisions](DECISIONS.md), [workflow](WORKFLOW.md) và
-[experiment versions](../experiment_versions.md) khi cần chi tiết.
+Cập nhật 23/12/2026 (UTC+7). Project Donk CS3, Vietnamese Agentic RAG.
+Xem [roadmap](ROADMAP.md), [decisions](DECISIONS.md), [workflow](WORKFLOW.md)
+và [experiment versions](../experiment_versions.md).
 
 ## 1. Handoff hiện tại
 
-- **Đã xác minh trực tiếp ngày 19/12:** HEAD `f5b52d1` (short SHA theo Git log),
-  main ahead origin/main 9 theo local tracking ref. Executing snapshot vẫn là
-  `e5d02a74df625c352ea03fc2d98cad6dc547bfc3`. Working tree dirty do tài liệu/context,
-  notebook 1.6.7 và evidence/annotation draft mới; không stage/commit thêm.
+- HEAD local `7f58aa81df1fe2140a1c6e279d738038992381e3` (main ahead 11, working tree dirty). Researcher exported verified Molab snapshot from this commit. Source-only inference and evaluation on Molab completed 30/30; all three uploaded result artifacts imported byte-exact. [Source-only results and reviewed cases](SOURCE_ONLY_RESULTS.md). Source-only 21/30 (70%, macro-F1 0.685567), recorded B2 23/30 (76.67%, macro-F1 0.757691). Paired counts 19/2/4/5 (both/source-only/B2/neither correct).
+- Independent offline checks: 4 passed, four known parent Pandas4Warning; exact archive reconstruction, 27 session source hashes, all received artifacts, complete E1–E12 replay, four prospective Git filters verified. Four new path-specific -text rules preserve parent/new raw journal/report/manifest bytes; effective for Git archive after commit. No staging, commit, new snapshot or inference by ChatGPT.
+- **Phase 1.6.7 researcher-approved closed (23/12/2026); closure commit pending researcher action.** Four new cases confirmed with refinements based on the summary table, not direct inspection of all evidence. Full case texts now in report appendix. Partial-support errors dev:939/200 (dev:200 secondary quantifier tag); absence-as-contradiction dev:854 (possible outside knowledge, not proven); disputed gold dev:997. Official labels and primary 30-case metrics unchanged. Post-hoc exclusion of dev:997: B2 22/29 (75.86%), source-only 21/29 (72.41%), paired 19/2/3/5, exact McNemar p=1.0; not a comprehensive gold correction. Frozen prompt explicitly forbids outside factual knowledge; original dataset annotation scope remains to be verified. No new Molab run needed. Researcher will commit/export personally, keeping Phase 2/3 prototypes separate.
+- [Kết quả offline và Phase 2–3 dự thảo](ITERATIVE_PILOT.md). Graphify trước
+  thay đổi 835 nút, 2119 cạnh. 377 tests PASS gồm replay local. B3 tăng source
+  hit từ 29 lên 30 trên dev, BM25 cùng số tài liệu cũng đạt 30. B4/M1 mới có
+  bộ điều phối thử với aligner giả. Chưa có accuracy mới, chưa đóng phase.
 - **Phase 1.6.6 technically closed, researcher commit `f5b52d1`** sau independent
   technical review (316 tests PASS). 120 terminal tasks, journal và 4 reports
   preserved, offline reproduced, manifest frozen. Understanding gate, exact
   Molab export và scientific validity là các vấn đề riêng; không retry.
-- **Phase 1.6.7 đang thực hiện.** Molab E2–E5 và E7 output đã nhận, E6 case
+- **Phase 1.6.7 implementation history (now researcher-approved closed).** Molab E2–E5 và E7 output đã nhận, E6 case
   dev:1253 hiển thị thành công. E7 synchronized với proposed source vào notebook
   local (exact exported source chưa có); 8-case raw export preserved and checked.
   All 8 diagnostic cases human-reviewed; official frozen gold unchanged. E8
@@ -31,13 +33,12 @@ Cập nhật 19/12/2026 (UTC+7). Project Donk CS3, Vietnamese Agentic RAG.
   understanding gate PASS (19/12, see item 13). Researcher explicitly approved
   exact candidate freeze (19/12, item 14). Local Codex official offline CLI
   freeze PASS and exact bytes verified (item 15): protocol.json and
-  protocol_candidate.json, 2751 bytes each. No journal, report or manifest for
+  protocol_candidate.json, 2751 bytes each. At freeze time, no journal, report or manifest for
   source-only. Independent freeze review PASS (item 16). Researcher approved
   the exact 23-file pre-execution commit scope (item 17); prior pre-stage CRLF
   blocker (item 18) has an approved mitigation: four path-specific -text rules
   in .gitattributes and six CRLF-only code/docs conversions, 24-file scope
-  (item 19). Local verification/commit pending. Snapshot export and live-run
-  authorization NOT granted; no new inference or retrieval.
+  (item 19). Commit subsequently recorded on main; researcher ran the authorized diagnostic on Molab. See current handoff and item 20 for actual results.
 - Repository root `D:/NCKH/vietnamese-agentic-rag`. CodexPro2 workspace ID được
   báo cáo gần nhất `ws_e5a67738c7228ce3921cef9b`; xác nhận lại ở phiên mới.
   ZIP `vietnamese-agentic-rag-1ce963f.zip` là untracked archive của user.
@@ -103,7 +104,7 @@ chênh lệch 3 records, giữ nguyên dataset.
 
 ## 4. Baselines và historical results
 
-B0 majority class; B1 Direct LLM; B2 Naive RAG; B3 Fixed Iterative RAG; B4 CCAR; M1 D-CCAR. B3/B4/M1 chưa triển khai.
+B0 majority class; B1 Direct LLM; B2 Naive RAG; B3 Fixed Iterative RAG; B4 CCAR; M1 D-CCAR. B3/B4/M1 có nguyên mẫu offline, chưa có kết quả phân loại.
 
 | Historical pilot | Correct/planned | Valid | Planned accuracy | Valid-only macro-F1 |
 |---|---:|---:|---:|---:|
@@ -249,9 +250,7 @@ Formal test protocol, sample size, budget, ablations và quotas chưa freeze.
   xem [project configuration](../../pyproject.toml) và experiment versions.
 - [B3 notebook](../../notebooks/04_iterative_rag.py), [D-CCAR notebook](../../notebooks/05_d_ccar.py)
   hiện rỗng; [error analysis notebook](../../notebooks/07_error_analysis.py)
-  đã có learning cells E1–E9 (E8/E9 Molab PASS); Molab E2–E5/E7/E8/E9 output
-  và E6 case display được cung cấp, E7–E9 local source theo proposed cells,
-  exact export chưa có, chưa refactor/strict replay.
+  đã có E1–E12; replay completed source-only artifacts locally PASS. Exact earlier Molab notebook source export remains unavailable.
   [Literature matrix](../literature_matrix.md) và [research report](../research_report.md)
   hiện rỗng. Không coi placeholder là implementation.
 
@@ -564,6 +563,10 @@ source has separate actual HEAD/dirty state and file hashes.
     inherited parent hashes, and commit only if all gates PASS. Do not stage
     extra files or accept non-EOL changes; no export, GPU/API inference, model
     loading/download, push or phase closure. Actual stage/commit pending.
+
+20. Molab source-only execution and local verification (23/12/2026): researcher supplied `source_only_dev_pilot_v1-results.zip` after 30 new terminal results and evaluation PASS. Imported execution.jsonl, report.json and manifest.json without byte changes; see [results review](SOURCE_ONLY_RESULTS.md) for raw pins and metrics. Reconstructed exact snapshot SHA-256 from commit 7f58aa8 in memory; 27/27 recorded session source hashes verified. Parent journal archive CRLF issue independently identified: 242 inserted CR bytes, LF restoration matches frozen hash. Local .gitattributes adds four precise -text rules (parent journal and three new artifacts); all four prospective filters preserve bytes. Guarded local replay of actual E1–E12 and saved report PASS, four focused tests PASS (12.73 s, four existing Pandas warnings). No new inference/retrieval, stage/commit/export/push. 12 selected cases; four new draft judgments need researcher confirmation and source-only extensions to earlier cases remain draft. Official gold unchanged. Technical results available; researcher closure pending. No further Molab run for this diagnostic.
+
+21. Researcher closure approval (23/12/2026): confirmed the four new summary-based cases with refinements, requested separate dev:997 disputed-gold sensitivity, explicit evidence-only scope and cautious hypotheses; accepted closure with these conditions. [Final preliminary report](SOURCE_ONLY_RESULTS.md) now includes exact claim/source/B2 context/model explanations for direct audit. No retrospective labels changed. Primary taxonomy of four new illustrations: partial support -> full support 2 (dev:939/200; secondary quantifier mismatch in dev:200), insufficient evidence -> contradiction 1 (dev:854, possible background knowledge outside the evidence-only standard, not proven), disputed gold 1 (dev:997). Excluding dev:997 only, n=29: B2 22/29, Source-only 21/29; macro-F1 0.747371/0.708156 respectively; paired both/source-only/B2/neither 19/2/3/5; exact McNemar p=1.0. All-30 frozen scores and official labels unchanged. `pytest -q -p no:cacheprovider .ai-bridge/test_phase167_results_replay.py` exit 0, 4 passed in 18.84 s, four existing Pandas4Warning; actual artifact/complete notebook replay and sensitivity assertions verified. Full suite not rerun for docs-only edits. Technical + researcher closure accepted; Git commit/export by researcher still pending. Prior exact Molab notebook source missing; functional replay only. No need for more Molab execution in Phase 1.6.7. No stage, commit, push, new inference or export by ChatGPT.
 
 Các checkpoint gốc (Lesson 5 ngày 18/12 và bốn snapshots ngày 10–13/12) được giữ
 nguyên tại repo root nếu còn trong workspace. Chúng là history, có trạng thái

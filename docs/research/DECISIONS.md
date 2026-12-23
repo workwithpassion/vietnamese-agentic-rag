@@ -28,11 +28,14 @@ implemented or previously agreed work; proposals require researcher approval.
 
 | D16 / 19 Dec / 1.6.7 | Researcher approved root .gitattributes with four exact -text entries, 24-file commit scope, and verified CRLF-to-LF only on six specified ordinary files | Preserve raw artifact hashes; distinguish source/doc working bytes from normalized Git blobs; no global or local core.autocrlf change; rerun all offline gates and staged blob checks | .gitattributes created; approved stage/commit conditional on all checks passing. No snapshot export, actual inference, model loading/download, push or phase closure. |
 
+| D17 / 23 Dec / 1.6.7 | Researcher approved closure of preliminary error analysis with refinements: distinguish partial-support and missing-evidence errors from disputed gold; flag dev:997 separately; preserve all official results and add exploratory exclusion analysis. | Four new judgments confirmed from summaries, not full-text direct inspection; exact claim/evidence/explanations attached to report. Keep official 30-case metrics; 29-case sensitivity excludes only dev:997 (B2 22/29, Source-only 21/29). Frozen B2/source-only prompt forbids external facts; possible model background knowledge is not a proven mechanism. | No causal claims about context amount, BM25 superiority, verifier error prevalence, annotation policy or dependency novelty; selected cases are illustrative. [Final results](SOURCE_ONLY_RESULTS.md). Artifact/replay/sensitivity tests PASS; researcher performs scoped closure commit separately; no further Molab run needed. |
+
 ## Open decisions
 
-- Phase 1.6.7: whether observed NEI errors reflect corpus scope, retrieval insufficiency,
-  verifier reasoning, annotation ambiguity or other factors, and how to design
-  source-oracle diagnostics without leakage into end-to-end inference.
+- Phase 2/4: verify dataset annotator evidence/knowledge policy versus the frozen
+  evidence-only prompt; distinguish gold-label agreement from evidence-grounded
+  semantic interpretation. Develop a non-leaking evidence-sufficiency rubric;
+  generalization and causal attribution remain open beyond closed Phase 1.6.7.
 - Phase 2: verify primary literature, research gap, RQs and novelty; literature
   names from prior discussion are leads, without verified bibliographic claims.
 - Phase 3: decide state schema (blocked/ready/resolved/supported/refuted/unresolved),

@@ -7,3 +7,7 @@ experiments/results/b1/gemini/b1_gemini_predictions_20261213T073956860076Z.jsonl
 experiments/results/b1/gemini/b1_gemini_resume_recovered.json -text
 experiments/results/b1/qwen/b1_qwen_dev_20261213T085335345309Z.json -text
 experiments/results/b1/qwen/b1_qwen_predictions_20261213T085335345309Z.jsonl -text
+experiments/results/matched/matched_dev_pilot_v1/execution.jsonl -text
+experiments/results/error_analysis/source_only_dev_pilot_v1/execution.jsonl -text
+experiments/results/error_analysis/source_only_dev_pilot_v1/report.json -text
+experiments/results/error_analysis/source_only_dev_pilot_v1/manifest.json -text

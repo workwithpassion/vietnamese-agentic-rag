@@ -24,7 +24,7 @@ learning understanding and research validity are separate. Current handoff is
 | 1.6.5.5 | Unified reporting | Validated canonical reusable reports | 1.6.5.2–4 | Closed, ef43e67 |
 | 1.6.5.6 | Offline reproduction | Frozen four reports and manifest, hashes and equivalence flags | 1.6.5.5 | Closed, 3bf043c |
 | 1.6.6 | Matched baseline comparison | Frozen protocol; 60 Qwen + 60 Gemini terminal tasks; paired evaluation and audited artifacts; human approval | 1.6.5.6 | Technically closed, researcher commit f5b52d1; 120 terminal tasks, four reports reproduced, manifest frozen and independent technical review accepted; scientific/understanding gates separate |
-| 1.6.7 | Preliminary error analysis | Error taxonomy and annotated representative cases, NEI scope/source sufficiency/oracle analysis, implications for method | 1.6.6 | In progress: E2–E5/E7 Molab evidence and E6 case display received; eight E7 cases checked against frozen journal, E7 synced; 8/8 diagnostic annotations human-reviewed; E8 Molab preflight PASS (30 eligible, 22 rank1/7 rank2–5/1 miss); E9 Molab PASS; all three fingerprints and candidate bytes independently reproduced; offline runner/evaluator implemented; independent identity defect corrected, 367 tests (including former XFAIL probes) and guarded replay PASS; independent re-review PASS (367 tests, zero xfail/skips; 11/11 raw hashes); source-only understanding gate PASS (19/12); approved official CLI freeze and byte-integrity verification PASS (two identical 2751-byte files); no live results; independent freeze review PASS (12/12 raw hashes, 6/6 source/test hashes, 3 focused checks); exact 23-file pre-execution commit authorized (19/12), blocked pre-stage by Git CRLF normalization of pinned E7; scoped byte-preservation strategy approved (four exact -text rules, six verified EOL-only conversions, 24-file commit); local verification/commit pending; snapshot export/live-run approval pending |
+| 1.6.7 | Preliminary error analysis | Error taxonomy and annotated illustrative cases, NEI scope/source sufficiency/source-only analysis, implications for method | 1.6.6 | Researcher-approved closed (23/12/2026); closure commit pending. 8 prior E7 cases human-reviewed; four new illustrations confirmed with refinements based on summaries (exact evidence in appendix); previous source-only extensions remain analyst observations. Frozen 30/30 actual Molab results, offline replay PASS (4 focused tests), Source-only 21/30 vs B2 23/30; exploratory dev:997-excluded 21/29 vs 22/29. Official gold unchanged; evidence-only prompt versus dataset annotation scope and causal/benchmark limits documented. No further Molab execution needed. [Results](SOURCE_ONLY_RESULTS.md). |
 
 Earlier checkpoints also record 1.7 as a foundation review (diagrams,
 pseudocode, defense questions, checkpoint). Its independent status and placement
@@ -39,6 +39,10 @@ and formal protocol remain open as indicated above.
 
 ## Phases 2–5 — Planned research
 
+23 Dec: [Exploratory results and design notes](ITERATIVE_PILOT.md). Phase 2
+literature mapping and Phase 3 offline prototype started in parallel. Approval,
+dataset suitability and live validation remain open.
+
 | Phase | Objective and scope | Expected deliverables and acceptance criteria | Dependencies | Status |
 |---|---|---|---|---|
 | 2 Research Design & Literature Review | Literature (HALT, FIRE, AFEV, ProgramFC and related work); RQs and novelty/gap; dataset suitability and formal protocol | Source-backed literature matrix, research proposal, justified method/hypotheses, evidence suitability, approved experiment design; human review | 1.6 findings; literature may begin alongside baselines if approved | Pending |
@@ -47,7 +51,7 @@ and formal protocol remain open as indicated above.
 | 5 Research Paper | Research narrative, report/paper, reproducibility and defense | Evidence-backed manuscript (methods, related work, results, ablations, limitations), figures/tables, reproducibility package, slides and defense review | Phase 4 results | Pending |
 
 B0 majority class is an official-test reference already measured. B1/B2 are
-implemented; planned B3/B4/M1 remain hypotheses and design. Earlier proposal
+implemented; B3 retrieval and the B4/M1 control prototype have offline tests only. Earlier proposal
 has five LLM/RAG methods × two backbones (10 combinations, plus B0, ablations,
 tracks/repeats where justified). Sample size, budget, dataset tracks, early
 stopping ablation and formal protocol are pending. Follow [DECISIONS](DECISIONS.md)
