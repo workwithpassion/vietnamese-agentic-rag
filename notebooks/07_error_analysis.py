@@ -365,5 +365,77 @@ def _(documents, oracle_preflight, pilot_gold, pilot_inputs, protocol, root):
     return oracle_protocol, oracle_protocol_sha256, oracle_tasks
 
 
+@app.cell
+def _(oracle_protocol, oracle_protocol_sha256, oracle_tasks, root):
+    # E10: validate frozen identity and inspect progress. No inference.
+    from verification.source_only_protocol import ARTIFACT_DIR, require_frozen
+    from verification.source_only_runner import read_journal
+
+    _directory = root / ARTIFACT_DIR
+    require_frozen(_directory, oracle_protocol, oracle_protocol_sha256)
+    _journal = _directory / "execution.jsonl"
+    source_only_terminal_count = 0
+    if _journal.exists():
+        with _journal.open("rb") as _file:
+            _, _terminals = read_journal(_file, oracle_protocol, oracle_tasks)
+        source_only_terminal_count = len(_terminals)
+    print("E10 frozen protocol: PASS")
+    print(f"Source-only journal: {source_only_terminal_count}/30 terminal tasks")
+    print("Run the separately authorized CLI on Molab; this notebook never generates predictions.")
+    return (source_only_terminal_count,)
+
+
+@app.cell
+def _(oracle_protocol, oracle_tasks, pilot_gold, root, source_only_terminal_count):
+    # E11: replay official gold and compare the paired outcomes only when complete.
+    from evaluation.source_only_review import completed_review
+
+    source_only_review = None
+    if source_only_terminal_count == 30:
+        _bundle, source_only_review = completed_review(root, oracle_protocol, oracle_tasks, pilot_gold)
+        print("E11 classification:", _bundle["evaluation_report"]["classification"])
+        print("Recorded Qwen B2:", _bundle["recorded_qwen_b2_classification"])
+        print("Paired outcomes:", _bundle["paired_correctness"])
+        print("E11 completed source-only replay: PASS")
+    else:
+        print("Source-only inference pending. Complete the 30-task journal and re-run E10.")
+    return (source_only_review,)
+
+
+@app.cell
+def _(mo, source_only_review):
+    # E12: record-level review, including failures and source misses.
+    _lines = ["Source-only case review pending."]
+    if source_only_review is not None:
+        _columns = [
+            "record_id", "verdict", "b2_verdict", "source_only_verdict",
+            "b2_outcome", "source_only_outcome", "source_rank_in_b2",
+        ]
+        print("E12 paired record outcomes:")
+        print(source_only_review[_columns].to_string(index=False))
+        _review = source_only_review.loc[
+            ~source_only_review["b2_correct"] | ~source_only_review["source_only_correct"]
+            | source_only_review["source_rank_in_b2"].isna()
+        ]
+        print("Selected cases for semantic human review:", len(_review))
+        _lines = []
+        for _row in _review.itertuples(index=False):
+            _lines.extend([
+                f"### {_row.record_id}",
+                f"Claim: {_row.claim}",
+                f"Official gold: {_row.verdict}; B2: {_row.b2_outcome} ({_row.b2_verdict}); "
+                f"source-only: {_row.source_only_outcome} ({_row.source_only_verdict})",
+                f"Dataset-associated source: {_row.source_text}",
+                f"Source-only explanation: {_row.source_only_explanation}",
+                f"B2 explanation: {_row.b2_explanation}",
+            ])
+            for _doc in _row.b2_context or []:
+                _lines.append(f"- B2 rank {_doc['rank']} ({_doc['document_id']}): {_doc['text']}")
+        _lines.append("Human review: decide source sufficiency, context sufficiency, label ambiguity "
+                      "and verifier reasoning separately. A failure is not NEI.")
+    mo.md("\n\n".join(_lines))
+    return
+
+
 if __name__ == "__main__":
     app.run()

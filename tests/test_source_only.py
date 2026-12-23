@@ -392,3 +392,32 @@ def test_recomputed_checksum_does_not_authorize_identity_drift(run, terminal_ind
     assert not (run["directory"] / "report.json").exists()
     assert not (run["directory"] / "manifest.json").exists()
     assert len(run["client"].calls) == 30
+
+
+def test_completed_review_and_saved_artifact_integrity(run):
+    from evaluation.source_only_review import completed_review
+
+    root = run["root"]
+    for name in [*FROZEN_FILES, "manifest.json"]:
+        relative = PARENT_DIR / name
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    script = root / "scripts/evaluate_source_only_pilot.py"
+    script.parent.mkdir()
+    script.write_text("# test provenance", encoding="utf-8")
+    assert run["execute"]() == 30
+    bundle, manifest = evaluation.evaluate_source_only(root, run["protocol"], run["tasks"], run["gold"])
+    evaluation.write_evaluation(run["directory"], bundle, manifest)
+    reviewed, rows = completed_review(root, run["protocol"], run["tasks"], run["gold"])
+    assert reviewed["paired_correctness"] == bundle["paired_correctness"]
+    assert rows["record_id"].tolist() == run["protocol"]["pilot_record_ids"]
+    assert rows["b2_correct"].sum() == 23
+    assert rows["source_only_outcome"].eq("failure").sum() == 3
+    assert rows.loc[rows["source_only_outcome"].eq("failure"), "source_only_verdict"].isna().all()
+    assert rows["source_rank_in_b2"].isna().sum() == 1
+    assert rows.loc[rows["source_rank_in_b2"].isna(), "record_id"].tolist() == ["dev:1872"]
+    path = run["directory"] / "report.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="stored report fingerprint"):
+        completed_review(root, run["protocol"], run["tasks"], run["gold"])
